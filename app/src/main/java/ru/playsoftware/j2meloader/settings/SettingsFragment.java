@@ -195,7 +195,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 	@Override
 	public void onViewCreated(android.view.View view, Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
-		view.setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.c779_bg));
+		view.setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.background));
 		getListView().setClipToPadding(false);
 		int pad = (int) (12 * getResources().getDisplayMetrics().density);
 		getListView().setPadding(pad, pad, pad, pad * 3);
