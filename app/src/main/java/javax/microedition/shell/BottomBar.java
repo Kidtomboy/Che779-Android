@@ -49,7 +49,7 @@ final class BottomBar extends LinearLayout {
 	BottomBar(Context c, Listener l) {
 		super(c);
 		setOrientation(HORIZONTAL);
-		setBackgroundColor(0xFF14181F);
+		setBackgroundColor(0xFF1E2125);
 		setGravity(Gravity.CENTER_VERTICAL);
 		ImageView bubble = Icons.view(c, R.drawable.che779_bubble, 0, 6, v -> {
 			if (DialogGate.tap()) {

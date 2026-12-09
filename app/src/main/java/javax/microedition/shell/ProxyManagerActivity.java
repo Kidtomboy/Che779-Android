@@ -94,7 +94,7 @@ public class ProxyManagerActivity extends Activity {
 		return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
 	}
 
-	private static final int BLUE = 0xFF3F7FD8;
+	private static final int BLUE = 0xFF5FA394;
 
 	private GradientDrawable pill(int color, int radiusDp) {
 		GradientDrawable g = new GradientDrawable();
@@ -131,7 +131,7 @@ public class ProxyManagerActivity extends Activity {
 	}
 
 	private static int badgeColor(int type) {
-		return type == NetConfig.HTTP ? 0xFF3F7FD8 : type == NetConfig.SOCKS4 ? 0xFFE08A1E : 0xFF8A55D6;
+		return type == NetConfig.HTTP ? 0xFF5FA394 : type == NetConfig.SOCKS4 ? 0xFFC9A66B : 0xFF8E9BC4;
 	}
 
 	private void buildUi() {
@@ -153,7 +153,7 @@ public class ProxyManagerActivity extends Activity {
 
 		LinearLayout r2 = row();
 		r2.addView(button("Nhập", BLUE, 0xFFFFFFFF, v -> showImport()));
-		r2.addView(button("Kiểm tra", 0xFF2E9E4F, 0xFFFFFFFF, v -> startTest()));
+		r2.addView(button("Kiểm tra", 0xFF6FB08A, 0xFFFFFFFF, v -> startTest()));
 		r2.addView(button("Dừng", v -> stopTest()));
 		modeBtn = button("Kiểu: " + MODES[0], v -> {
 			mode = (mode + 1) % MODES.length;
@@ -176,9 +176,9 @@ public class ProxyManagerActivity extends Activity {
 		root.addView(r3);
 
 		LinearLayout r4 = row();
-		r4.addView(button("Xóa đã chọn", 0x33D04040, 0xFFB02A2A, v -> deleteSelected()));
-		r4.addView(button("Xóa chết", 0x33D04040, 0xFFB02A2A, v -> deleteDead()));
-		r4.addView(button("Xóa đang lọc", 0x33D04040, 0xFFB02A2A, v -> deleteShown()));
+		r4.addView(button("Xóa đã chọn", 0x33C48A8A, 0xFFB07878, v -> deleteSelected()));
+		r4.addView(button("Xóa chết", 0x33C48A8A, 0xFFB07878, v -> deleteDead()));
+		r4.addView(button("Xóa đang lọc", 0x33C48A8A, 0xFFB07878, v -> deleteShown()));
 		root.addView(r4);
 
 		status = new TextView(this);
@@ -258,10 +258,10 @@ public class ProxyManagerActivity extends Activity {
 					st.setText("");
 				} else if (r.ms >= 0) {
 					st.setText("✓ " + r.ms + " ms");
-					st.setTextColor(r.ms < 600 ? 0xFF2E9E4F : 0xFFE08A1E);
+					st.setTextColor(r.ms < 600 ? 0xFF6FB08A : 0xFFC9A66B);
 				} else {
 					st.setText("✗ chết");
-					st.setTextColor(0xFFD04040);
+					st.setTextColor(0xFFC48A8A);
 				}
 				return l;
 			}

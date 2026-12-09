@@ -78,14 +78,14 @@ final class KeypadFactory {
 		t.setText("★");
 		t.setTextSize(20);
 		t.setGravity(Gravity.CENTER);
-		t.setTextColor(active ? 0xFF1565D8 : 0xFF8A8A94);
+		t.setTextColor(active ? 0xFF3E8577 : 0xFF8A8A94);
 		t.setContentDescription("Phím tắt");
 		t.setOnClickListener(l);
 		return t;
 	}
 
 	private static ImageView switchIcon(Context c, int res, boolean active, View.OnClickListener l) {
-		ImageView v = Icons.view(c, res, active ? 0xFF1565D8 : 0xFF8A8A94, 6, l);
+		ImageView v = Icons.view(c, res, active ? 0xFF3E8577 : 0xFF8A8A94, 6, l);
 		v.setContentDescription(res == R.drawable.ic_c_dialpad ? "Bàn phím Nokia" : "Bàn phím Android");
 		return v;
 	}

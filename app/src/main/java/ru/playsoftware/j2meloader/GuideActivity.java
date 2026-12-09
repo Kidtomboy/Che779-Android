@@ -90,7 +90,7 @@ public class GuideActivity extends Activity {
 		nav.setGravity(Gravity.CENTER_VERTICAL);
 		skip = navBtn(getString(R.string.guide_skip), 0x00000000, v -> finish());
 		back = navBtn(getString(R.string.guide_back), 0x33888888, v -> go(page - 1));
-		next = navBtn(getString(R.string.guide_next), 0xFF3F7FD8, v -> {
+		next = navBtn(getString(R.string.guide_next), 0xFF5FA394, v -> {
 			if (page >= titles.length - 1) {
 				finish();
 			} else {
@@ -143,7 +143,7 @@ public class GuideActivity extends Activity {
 			View d = new View(this);
 			GradientDrawable g = new GradientDrawable();
 			g.setShape(GradientDrawable.OVAL);
-			g.setColor(i == page ? 0xFF3F7FD8 : 0x55888888);
+			g.setColor(i == page ? 0xFF5FA394 : 0x55888888);
 			d.setBackground(g);
 			LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(i == page ? 10 : 8), dp(i == page ? 10 : 8));
 			lp.setMargins(dp(4), 0, dp(4), 0);

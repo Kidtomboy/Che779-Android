@@ -92,7 +92,7 @@ final class ShortcutPad extends LinearLayout {
 			b.setGravity(Gravity.CENTER);
 			b.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
 			b.setMaxLines(2);
-			b.setTextColor(add ? 0xFF1565D8 : 0xFF5B5BA8);
+			b.setTextColor(add ? 0xFF3E8577 : 0xFF5B5BA8);
 			b.setText(add ? "+" : items.get(i)[0]);
 			GradientDrawable bg = new GradientDrawable();
 			bg.setCornerRadius(dp(10));

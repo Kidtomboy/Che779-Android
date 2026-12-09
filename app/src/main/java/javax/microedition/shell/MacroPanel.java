@@ -82,7 +82,7 @@ final class MacroPanel extends LinearLayout {
 		addView(row);
 		status = new TextView(c);
 		status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-		status.setTextColor(0xFF9AA4B2);
+		status.setTextColor(0xFF8A929A);
 		status.setPadding(p, p / 2, p, 0);
 		addView(status);
 		refresh();
