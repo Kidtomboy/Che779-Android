@@ -2512,7 +2512,9 @@ public class MicroActivity extends AppCompatActivity {
 	@Override
 	public boolean onOptionsItemSelected(@NonNull MenuItem item) {
 		int id = item.getItemId();
-		if (id == R.id.action_tasks) {
+		if (id == R.id.action_home) {
+			RunningTasks.goHome(this);
+		} else if (id == R.id.action_tasks) {
 			showTasksDialog();
 		} else if (id == R.id.action_exit_midlet) {
 			showExitConfirmation();

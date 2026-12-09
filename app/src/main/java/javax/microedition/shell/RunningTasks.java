@@ -110,6 +110,16 @@ public final class RunningTasks {
 		}
 	}
 
+	/** Về màn hình menu, game vẫn chạy nền; quay lại bằng chip Tác vụ ở trang chủ. */
+	public static void goHome(Context c) {
+		try {
+			Intent i = new Intent(c, ru.playsoftware.j2meloader.MainActivity.class);
+			i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+			c.startActivity(i);
+		} catch (Exception ignored) {
+		}
+	}
+
 	/** id = 0: đóng tất cả. */
 	public static void requestClose(Context c, int id) {
 		try {

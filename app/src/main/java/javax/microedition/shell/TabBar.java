@@ -48,6 +48,16 @@ final class TabBar extends LinearLayout {
 		tabs.setOrientation(HORIZONTAL);
 		scroll.addView(tabs);
 		addView(scroll, new LayoutParams(0, dp(36), 1f));
+		TextView home = new TextView(context);
+		home.setGravity(Gravity.CENTER);
+		home.setText("\u2302 Menu");
+		home.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+		home.setTextColor(0xFF86B9AC);
+		home.setBackgroundColor(0xFF23272B);
+		home.setPadding(dp(10), 0, dp(10), 0);
+		home.setContentDescription("Về menu, game vẫn chạy");
+		home.setOnClickListener(v -> RunningTasks.goHome(getContext()));
+		addView(home, 0, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
 		chip = new TextView(context);
 		chip.setGravity(Gravity.CENTER);
 		chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
