@@ -2,6 +2,14 @@
 
 Chỉ ghi những gì **phiên bản hiện tại** có. Lịch sử các bản trước không còn được lưu ở đây.
 
+## [1.4.0] — Đang phát triển (chưa phát hành, chưa build bản phát hành)
+
+Chưa kiểm chứng trên máy thật (`NOT_RUN`). Lát cắt đầu của bản 1.4.0:
+
+- **Số phiên bản:** `versionName` luôn dạng số `M.m.p.r` (ví dụ `1.4.0.0`); `versionCode` tính từ file `VERSION` theo công thức `M*100000000 + m*1000000 + p*10000 + r`, tăng đơn điệu và không phụ thuộc git. Bỏ hậu tố `-dev-N`. Đổi cách tính là một chiều: máy đã cài bản mới không cài lại được bản cũ có `versionCode` nhỏ hơn.
+- **Cập nhật:** kiểm tra bản mới nhất trên GitHub, so sánh theo từng số (không so chữ); báo rõ bản mới hơn, bằng nhau hoặc nhỏ hơn bản phát hành; lỗi mạng thì vẫn mở được trang tải thủ công.
+- Giao diện mở app mới (tác vụ, màn Khác...) đang thiết kế, chưa có trong mã.
+
 ## [1.3.6] — Bản phát hành
 
 - **Workflow:** CI trên main build thêm bản clone (artifact `Che779-Android-Clone-APK`) để clone luôn đi theo bản chính; Termux đã chuyển sang Che779-Linux.
