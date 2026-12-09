@@ -26,8 +26,8 @@ final class GridPanel extends LinearLayout {
 		void onFocus(Session s);
 	}
 
-	private static final int ACTIVE = 0xFF1565D8;
-	private static final int IDLE = 0xFF000000;
+	private static final int ACTIVE = 0xFF86B9AC;
+	private static final int IDLE = 0xFF16181B;
 
 	private final Listener listener;
 	private final Map<Session, Cell> cells = new HashMap<>();

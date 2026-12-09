@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -21,15 +22,18 @@ final class TabBar extends LinearLayout {
 		void onSelect(Session s);
 
 		void onRename(Session s);
+
+		void onTasks();
 	}
 
-	private static final int BG = 0xFF14181F;
-	private static final int SELECTED = 0xFF1565D8;
+	private static final int BG = 0xFF1E2125;
+	private static final int SELECTED = 0xFF26332F;
 
 	private final LinearLayout tabs;
 	private final HorizontalScrollView scroll;
 	private final Listener listener;
 	private final float density;
+	private final TextView chip;
 
 	TabBar(Context context, Listener listener) {
 		super(context);
@@ -44,6 +48,14 @@ final class TabBar extends LinearLayout {
 		tabs.setOrientation(HORIZONTAL);
 		scroll.addView(tabs);
 		addView(scroll, new LayoutParams(0, dp(36), 1f));
+		chip = new TextView(context);
+		chip.setGravity(Gravity.CENTER);
+		chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+		chip.setTextColor(0xFF86B9AC);
+		chip.setBackgroundColor(0xFF23272B);
+		chip.setPadding(dp(10), 0, dp(10), 0);
+		chip.setOnClickListener(v -> listener.onTasks());
+		addView(chip, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
 	}
 
 	private int dp(int v) {
@@ -52,6 +64,7 @@ final class TabBar extends LinearLayout {
 
 	void update(List<Session> order, Session active) {
 		tabs.removeAllViews();
+		chip.setText("\u25A4 " + order.size());
 		for (int i = 0; i < order.size(); i++) {
 			final Session s = order.get(i);
 			TextView t = new TextView(getContext());
@@ -66,7 +79,7 @@ final class TabBar extends LinearLayout {
 			});
 			t.setGravity(Gravity.CENTER);
 			t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-			t.setTextColor(s == active ? Color.WHITE : 0xFF9AA4B2);
+			t.setTextColor(s == active ? 0xFF86B9AC : 0xFF8A929A);
 			int base = s == active ? SELECTED : 0x00000000;
 			if (s.sync && s.syncGroup > 0 && s.syncGroup < Session.GROUP_COLORS.length) {
 				// dải màu nhóm đồng bộ ở cạnh dưới của tab

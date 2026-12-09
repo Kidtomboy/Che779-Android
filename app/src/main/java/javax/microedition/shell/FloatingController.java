@@ -332,7 +332,7 @@ final class FloatingController {
 		dropView.setGravity(Gravity.CENTER);
 		android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
 		bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-		bg.setColor(0xCCD32F2F);
+		bg.setColor(0xCCB07878);
 		dropView.setBackground(bg);
 		DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
 		int size = dp(64);
@@ -437,10 +437,10 @@ final class FloatingController {
 		}
 		LinearLayout col = new LinearLayout(ctx);
 		col.setOrientation(LinearLayout.VERTICAL);
-		col.setBackgroundColor(0xF01C222B);
+		col.setBackgroundColor(0xF01E2125);
 		TextView hint = new TextView(ctx);
 		hint.setText(inApp ? "Chạm: thu game vào cửa sổ nổi" : "Chạm: mở cửa sổ nổi · Chạm đúp: mở app");
-		hint.setTextColor(0xFF9AA4B2);
+		hint.setTextColor(0xFF8A929A);
 		hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
 		hint.setPadding(dp(14), dp(8), dp(14), dp(4));
 		col.addView(hint);
@@ -555,7 +555,7 @@ final class FloatingController {
 		}
 		windowLp = params(w, h, sp.getInt(K_X, dp(16)), sp.getInt(K_Y, dp(80)));
 		window = new FrameLayout(ctx);
-		window.setBackgroundColor(0xFF14181F);
+		window.setBackgroundColor(0xFF16181B);
 
 		LinearLayout column = new LinearLayout(ctx);
 		column.setOrientation(LinearLayout.VERTICAL);
@@ -569,13 +569,13 @@ final class FloatingController {
 		});
 		bar.setOrientation(LinearLayout.HORIZONTAL);
 		bar.setGravity(Gravity.CENTER_VERTICAL);
-		bar.setBackgroundColor(0xFF1C222B);
+		bar.setBackgroundColor(0xFF23272B);
 		bar.addView(iconButton(R.drawable.ic_c_left, v -> cycle(-1)));
 		label = new TextView(ctx);
-		label.setTextColor(0xFFFFFFFF);
+		label.setTextColor(0xFF86B9AC);
 		label.setGravity(Gravity.CENTER);
 		label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-		label.setBackgroundColor(0x33FFFFFF);
+		label.setBackgroundColor(0x3386B9AC);
 		label.setOnClickListener(v -> {
 			if (callbacks != null) {
 				callbacks.onPickTab();

@@ -198,6 +198,28 @@ public class MicroActivity extends AppCompatActivity {
 			}
 
 			@Override
+			public void onTasks() {
+				if (DialogGate.busy() || tabs.isEmpty()) {
+					return;
+				}
+				final java.util.List<Session> list = new java.util.ArrayList<>(tabs);
+				String[] items = new String[list.size()];
+				for (int i = 0; i < items.length; i++) {
+					Session t = list.get(i);
+					items[i] = (t == Session.active() ? "● " : "○ ") + "Tab " + slotOf(t) + " — " + (t.appName == null ? "" : t.appName);
+				}
+				showDlg(new DialogGate.Builder(dctx()).setTitle("Tác vụ đang chạy (" + items.length + ")")
+						.setItems(items, (d, w) -> {
+							if (gridMode) {
+								focusGrid(list.get(w));
+							} else {
+								activate(list.get(w));
+							}
+						})
+						.setNegativeButton(android.R.string.cancel, null));
+			}
+
+			@Override
 			public void onRename(Session s) {
 				final EditText input = new EditText(MicroActivity.this);
 				input.setSingleLine(true);

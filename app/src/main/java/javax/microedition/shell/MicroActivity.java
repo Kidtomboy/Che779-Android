@@ -198,6 +198,11 @@ public class MicroActivity extends AppCompatActivity {
 			}
 
 			@Override
+			public void onTasks() {
+				showTasksDialog();
+			}
+
+			@Override
 			public void onRename(Session s) {
 				final EditText input = new EditText(MicroActivity.this);
 				input.setSingleLine(true);
@@ -1684,28 +1689,7 @@ public class MicroActivity extends AppCompatActivity {
 
 				@Override
 				public void onPickTab() {
-					if (DialogGate.busy()) {
-						return;
-					}
-					final java.util.List<Session> list = new java.util.ArrayList<>(tabs);
-					if (list.isEmpty()) {
-						return;
-					}
-					String[] items = new String[list.size()];
-					for (int i = 0; i < items.length; i++) {
-						Session t = list.get(i);
-						items[i] = "Tab " + slotOf(t) + " — " + (t.appName == null ? "" : t.appName);
-					}
-					showDlg(new DialogGate.Builder(dctx()).setTitle("Chọn tab")
-							.setItems(items, (d, w) -> {
-								if (gridMode) {
-									focusGrid(list.get(w));
-								} else {
-									activate(list.get(w));
-								}
-								updateFloatLabel();
-							})
-							.setNegativeButton(android.R.string.cancel, null));
+					showTasksDialog();
 				}
 
 				@Override
@@ -2487,31 +2471,42 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	private void showTasksDialog() {
-		final java.util.List<Session> list = new java.util.ArrayList<>(Session.all());
+		if (DialogGate.busy()) {
+			return;
+		}
+		final java.util.List<Session> list = new java.util.ArrayList<>(tabs);
 		if (list.isEmpty()) {
 			return;
 		}
-		java.util.Collections.sort(list, (a, b) -> Long.compare(a.startedAt, b.startedAt));
 		Session act = Session.active();
 		String[] names = new String[list.size()];
 		for (int i = 0; i < names.length; i++) {
-			Session s = list.get(i);
-			String n = s.label != null ? s.label : s.appName;
-			names[i] = (s == act ? "● " : "○ ") + n + "  ·  " + RunningTasks.formatElapsed(
-					Math.max(0, android.os.SystemClock.elapsedRealtime() - s.startedAt));
+			Session t = list.get(i);
+			String n = t.appName == null ? "" : t.appName;
+			if (t.label != null && !t.label.isEmpty()) {
+				n = t.label + " · " + n;
+			}
+			names[i] = (t == act ? "● " : "○ ") + "Tab " + slotOf(t) + " — " + n + "  ·  "
+					+ RunningTasks.formatElapsed(Math.max(0, android.os.SystemClock.elapsedRealtime() - t.startedAt))
+					+ (t.locked ? "  🔒" : "");
 		}
-		new androidx.appcompat.app.AlertDialog.Builder(this)
+		showDlg(new DialogGate.Builder(dctx())
 				.setTitle(getString(R.string.action_tasks) + " (" + names.length + ")")
-				.setItems(names, (d, which) -> focusGrid(list.get(which)))
+				.setItems(names, (d, which) -> {
+					if (gridMode) {
+						focusGrid(list.get(which));
+					} else {
+						activate(list.get(which));
+					}
+					updateFloatLabel();
+				})
 				.setNeutralButton("Đóng tab đang chọn", (d, w) -> {
 					Session cur = Session.active();
-					if (cur != null) {
+					if (cur != null && !cur.locked) {
 						RunningTasks.requestClose(getApplicationContext(), cur.id);
 					}
 				})
-				.setNegativeButton("Đóng tất cả", (d, w) -> RunningTasks.requestClose(getApplicationContext(), 0))
-				.setPositiveButton(android.R.string.cancel, null)
-				.show();
+				.setNegativeButton("Đóng tất cả", (d, w) -> RunningTasks.requestClose(getApplicationContext(), 0)));
 	}
 
 	@Override
