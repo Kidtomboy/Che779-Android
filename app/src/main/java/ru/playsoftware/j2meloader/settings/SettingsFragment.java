@@ -104,6 +104,29 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 		});
 		findPreference("pref_check_update").setSummary(getString(R.string.pref_check_update_summary,
 				ru.playsoftware.j2meloader.update.UpdateManager.currentVersion(requireActivity())));
+		findPreference("pref_help").setOnPreferenceClickListener(preference -> {
+			new ru.playsoftware.j2meloader.info.HelpDialogFragment().show(getChildFragmentManager(), "help");
+			return true;
+		});
+		findPreference("pref_about").setOnPreferenceClickListener(preference -> {
+			new ru.playsoftware.j2meloader.info.AboutDialogFragment().show(getChildFragmentManager(), "about");
+			return true;
+		});
+		findPreference("pref_save_log").setOnPreferenceClickListener(preference -> {
+			try {
+				ru.playsoftware.j2meloader.util.LogUtils.writeLog();
+				android.widget.Toast.makeText(requireContext(), R.string.log_saved, android.widget.Toast.LENGTH_SHORT).show();
+			} catch (java.io.IOException e) {
+				e.printStackTrace();
+				android.widget.Toast.makeText(requireContext(), R.string.error, android.widget.Toast.LENGTH_SHORT).show();
+			}
+			return true;
+		});
+		findPreference("pref_exit_all").setOnPreferenceClickListener(preference -> {
+			javax.microedition.shell.BubbleService.quitGames(requireContext().getApplicationContext());
+			requireActivity().finishAffinity();
+			return true;
+		});
 		findPreference("pref_clear_background").setOnPreferenceClickListener(preference -> {
 			getPreferenceManager().getSharedPreferences().edit()
 					.remove(ru.playsoftware.j2meloader.util.Constants.PREF_CUSTOM_BACKGROUND)

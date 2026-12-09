@@ -230,6 +230,7 @@ public final class Session {
 
 	public void remove() {
 		ALL.remove(id);
+		RunningTasks.publish(javax.microedition.util.ContextHolder.getAppContext());
 		if (active == this) {
 			active = null;
 			for (Session o : ALL.values()) {

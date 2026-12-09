@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="c779_bg">#16181B</color>
+    <color name="c779_surface">#1E2125</color>
+    <color name="c779_surface2">#23272B</color>
+    <color name="c779_border">#2D3136</color>
+    <color name="c779_text">#DDE1E5</color>
+    <color name="c779_dim">#8A929A</color>
+    <color name="c779_accent">#86B9AC</color>
+    <color name="c779_accent_bg">#26332F</color>
+    <color name="c779_danger">#D69A9A</color>
+    <color name="c779_ok">#7FBF9A</color>
+</resources>

@@ -65,7 +65,7 @@ import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
 import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.FragmentActivity;
-import androidx.fragment.app.ListFragment;
+import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
 
@@ -94,7 +94,7 @@ import ru.playsoftware.j2meloader.util.FileUtils;
 import ru.playsoftware.j2meloader.util.LogUtils;
 import ru.woesss.j2me.installer.InstallerDialog;
 
-public class AppsListFragment extends ListFragment {
+public class AppsListFragment extends Fragment {
 	private static final String TAG = AppsListFragment.class.getSimpleName();
 	private final AppsListAdapter adapter = new AppsListAdapter();
 	private Uri appUri;
@@ -249,24 +249,199 @@ public class AppsListFragment extends ListFragment {
 	@Override
 	public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
 		super.onViewCreated(view, savedInstanceState);
-		registerForContextMenu(getListView());
-		setHasOptionsMenu(true);
-		setListAdapter(adapter);
-		binding.floatingActionButton.setOnClickListener(v -> {
-			String path = preferences.getString(PREF_LAST_PATH, null);
-			if (path == null) {
-				File dir = Environment.getExternalStorageDirectory();
-				if (dir.canRead()) {
-					path = dir.getAbsolutePath();
+		setHasOptionsMenu(false);
+		androidx.appcompat.app.ActionBar bar =
+				((androidx.appcompat.app.AppCompatActivity) requireActivity()).getSupportActionBar();
+		if (bar != null) {
+			bar.hide();
+		}
+		android.widget.ImageView wall = requireActivity().findViewById(R.id.main_background);
+		if (wall != null && wall.getDrawable() != null) {
+			binding.homeRoot.setBackgroundColor(0xCC16181B);
+		}
+		binding.homeGrid.setAdapter(adapter);
+		binding.homeGrid.setEmptyView(binding.homeEmpty);
+		binding.homeGrid.setOnItemClickListener((parent, v, position, id) -> {
+			AppItem item = adapter.getItem(position);
+			Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), false);
+		});
+		binding.homeGrid.setOnItemLongClickListener((parent, v, position, id) -> {
+			showGameSheet(adapter.getItem(position), position);
+			return true;
+		});
+		binding.chipSort.setOnClickListener(v -> showSortDialog());
+		binding.chipRunning.setOnClickListener(v -> showRunningSheet());
+		binding.chipTask.setOnClickListener(v -> returnToGame());
+		binding.homeResumeBack.setOnClickListener(v -> returnToGame());
+		binding.navAdd.setOnClickListener(v -> showAddSheet());
+		binding.navMore.setOnClickListener(v -> startActivity(new Intent(requireActivity(), SettingsActivity.class)));
+		binding.navHome.setBackgroundResource(R.drawable.c779_nav_on);
+		binding.navHome.setTextColor(getResources().getColor(R.color.c779_accent));
+		updateSortChip();
+		refreshTasks();
+	}
+
+	private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+	private final Runnable tasksTick = new Runnable() {
+		@Override
+		public void run() {
+			refreshTasks();
+			uiHandler.postDelayed(this, 2000);
+		}
+	};
+
+	@Override
+	public void onResume() {
+		super.onResume();
+		uiHandler.removeCallbacks(tasksTick);
+		uiHandler.post(tasksTick);
+	}
+
+	@Override
+	public void onPause() {
+		uiHandler.removeCallbacks(tasksTick);
+		super.onPause();
+	}
+
+	private List<javax.microedition.shell.RunningTasks.Task> lastTasks = new java.util.ArrayList<>();
+
+	private void refreshTasks() {
+		if (binding == null || getContext() == null) {
+			return;
+		}
+		lastTasks = javax.microedition.shell.RunningTasks.read(requireContext().getApplicationContext());
+		int n = lastTasks.size();
+		binding.chipTask.setText("⧉ Tác vụ" + (n > 0 ? " · " + n : ""));
+		binding.chipTask.setBackgroundResource(n > 0 ? R.drawable.c779_chip_on : R.drawable.c779_chip);
+		binding.chipTask.setTextColor(getResources().getColor(n > 0 ? R.color.c779_accent : R.color.c779_text));
+		binding.chipRunning.setText("▶ Đang chạy");
+		int games = adapter.getCount();
+		binding.homeSubtitle.setText(games + " game" + (n > 0 ? " · " + n + " đang giữ tác vụ" : ""));
+		if (n > 0) {
+			javax.microedition.shell.RunningTasks.Task t = lastTasks.get(lastTasks.size() - 1);
+			binding.homeResumeText.setText(t.name + (n > 1 ? " và " + (n - 1) + " tác vụ khác" : "") + " đang chạy ngầm");
+			binding.homeResume.setVisibility(View.VISIBLE);
+		} else {
+			binding.homeResume.setVisibility(View.GONE);
+		}
+	}
+
+	/** Đưa màn hình game đang chạy lên trước (không mở thêm game). */
+	private void returnToGame() {
+		try {
+			android.app.ActivityManager am = (android.app.ActivityManager)
+					requireContext().getSystemService(Context.ACTIVITY_SERVICE);
+			for (android.app.ActivityManager.AppTask t : am.getAppTasks()) {
+				android.app.ActivityManager.RecentTaskInfo info = t.getTaskInfo();
+				if (info.baseIntent != null && info.baseIntent.getComponent() != null
+						&& info.baseIntent.getComponent().getClassName().endsWith("MicroActivity")) {
+					t.moveToFront();
+					return;
 				}
 			}
-			try {
-				openFileLauncher.launch(path);
-			} catch (ActivityNotFoundException e) {
-				Toast.makeText(getContext(), R.string.error_no_picker, Toast.LENGTH_SHORT).show();
-				e.printStackTrace();
+			Toast.makeText(requireContext(), "Chưa có game nào đang chạy", Toast.LENGTH_SHORT).show();
+		} catch (Exception e) {
+			Toast.makeText(requireContext(), "Không mở lại được, hãy mở game từ danh sách", Toast.LENGTH_SHORT).show();
+		}
+	}
+
+	private void showRunningSheet() {
+		refreshTasks();
+		HomeSheet sheet = new HomeSheet(requireContext(), "Tác vụ đang chạy",
+				"Thoát màn hình game không tắt game. Đóng ở đây khi muốn dừng hẳn.");
+		if (lastTasks.isEmpty()) {
+			sheet.note("Hiện không có tác vụ nào.");
+		}
+		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
+			final int id = t.id;
+			sheet.itemWithButton(t.name.isEmpty() ? "Tab " + id : t.name,
+					"Đang giữ " + javax.microedition.shell.RunningTasks.formatElapsed(t.elapsedMs()), "Đóng",
+					() -> {
+						javax.microedition.shell.RunningTasks.requestClose(requireContext().getApplicationContext(), id);
+						uiHandler.postDelayed(this::refreshTasks, 3000);
+					});
+		}
+		if (!lastTasks.isEmpty()) {
+			sheet.item("✕", "Đóng tất cả", HomeSheet.DANGER, () -> {
+				javax.microedition.shell.RunningTasks.requestClose(requireContext().getApplicationContext(), 0);
+				uiHandler.postDelayed(this::refreshTasks, 3000);
+			});
+			sheet.item("↩", "Quay lại game", HomeSheet.TEXT, this::returnToGame);
+		}
+		sheet.show();
+	}
+
+	private void showAddSheet() {
+		new HomeSheet(requireContext(), "Thêm game", "Chọn file game từ máy.")
+				.item("＋", "Chọn file .jar / .jad", HomeSheet.TEXT, this::pickGameFile)
+				.item("▤", "Nhập game từ file ZIP", HomeSheet.TEXT, () -> zipLauncher.launch(new String[]{
+						"application/zip", "application/x-zip-compressed", "application/octet-stream"}))
+				.show();
+	}
+
+	private void pickGameFile() {
+		String path = preferences.getString(PREF_LAST_PATH, null);
+		if (path == null) {
+			File dir = Environment.getExternalStorageDirectory();
+			if (dir.canRead()) {
+				path = dir.getAbsolutePath();
 			}
-		});
+		}
+		try {
+			openFileLauncher.launch(path);
+		} catch (ActivityNotFoundException e) {
+			Toast.makeText(getContext(), R.string.error_no_picker, Toast.LENGTH_SHORT).show();
+			e.printStackTrace();
+		}
+	}
+
+	private java.util.Set<String> pinnedSet() {
+		return new java.util.HashSet<>(preferences.getStringSet("che779_pinned", new java.util.HashSet<>()));
+	}
+
+	private void togglePin(AppItem item) {
+		java.util.Set<String> set = pinnedSet();
+		if (!set.remove(item.getPathExt())) {
+			set.add(item.getPathExt());
+		}
+		preferences.edit().putStringSet("che779_pinned", set).apply();
+		onDbUpdated(lastItems);
+	}
+
+	private void showGameSheet(final AppItem item, final int index) {
+		boolean pinned = pinnedSet().contains(item.getPathExt());
+		HomeSheet sheet = new HomeSheet(requireContext(), item.getTitle(), item.getAuthor());
+		sheet.item("▶", "Khởi chạy", HomeSheet.ACCENT,
+				() -> Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), false));
+		sheet.item("⚙", "Thiết lập", HomeSheet.TEXT,
+				() -> Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), true));
+		sheet.item("★", pinned ? "Bỏ ghim" : "Ghim lên đầu", HomeSheet.TEXT, () -> togglePin(item));
+		sheet.item("✎", "Đổi tên", HomeSheet.TEXT, () -> alertRename(index));
+		if (ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext())) {
+			sheet.item("⌂", "Thêm lối tắt", HomeSheet.TEXT, () -> requestAddShortcut(item));
+		}
+		if (new File(item.getPathExt() + Config.MIDLET_RES_FILE).exists()) {
+			sheet.item("↺", "Cài đặt lại", HomeSheet.TEXT,
+					() -> InstallerDialog.newInstance(item.getId()).show(getParentFragmentManager(), "installer"));
+		}
+		sheet.item("🗑", "Gỡ cài đặt", HomeSheet.DANGER, () -> alertDelete(item));
+		sheet.item("ⓘ", "Thông tin", HomeSheet.TEXT, () -> new AlertDialog.Builder(requireActivity())
+				.setTitle(item.getTitle())
+				.setMessage("Tác giả: " + item.getAuthor() + "\nPhiên bản: " + item.getVersion()
+						+ "\nThư mục: " + item.getPathExt())
+				.setPositiveButton(android.R.string.ok, null)
+				.show());
+		sheet.show();
+	}
+
+	private void updateSortChip() {
+		if (binding == null) {
+			return;
+		}
+		int v = appRepository.getSort();
+		String[] names = getResources().getStringArray(R.array.pref_app_sort_entries);
+		int idx = v & 0x7FFFFFFF;
+		binding.chipSort.setText("⇅ " + (idx < names.length ? names[idx] : "") + (v >= 0 ? " ↓" : " ↑"));
 	}
 
 	private void alertDbError(Throwable throwable) {
@@ -336,51 +511,6 @@ public class AppsListFragment extends ListFragment {
 		builder.show();
 	}
 
-	@Override
-	public void onListItemClick(@NonNull ListView l, @NonNull View v, int position, long id) {
-		AppItem item = adapter.getItem(position);
-		Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), false);
-	}
-
-	@Override
-	public void onCreateContextMenu(@NonNull ContextMenu menu, @NonNull View v,
-									ContextMenu.ContextMenuInfo menuInfo) {
-		super.onCreateContextMenu(menu, v, menuInfo);
-		MenuInflater inflater = requireActivity().getMenuInflater();
-		inflater.inflate(R.menu.context_main, menu);
-		if (!ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext())) {
-			menu.findItem(R.id.action_context_shortcut).setVisible(false);
-		}
-		AdapterView.AdapterContextMenuInfo info = (AdapterView.AdapterContextMenuInfo) menuInfo;
-		int index = info.position;
-		AppItem appItem = adapter.getItem(index);
-		if (!new File(appItem.getPathExt() + Config.MIDLET_RES_FILE).exists()) {
-			menu.findItem(R.id.action_context_reinstall).setVisible(false);
-		}
-	}
-
-	@Override
-	public boolean onContextItemSelected(MenuItem item) {
-		AdapterView.AdapterContextMenuInfo info = (AdapterView.AdapterContextMenuInfo) item.getMenuInfo();
-		int index = info.position;
-		AppItem appItem = adapter.getItem(index);
-		int itemId = item.getItemId();
-		if (itemId == R.id.action_context_shortcut) {
-			requestAddShortcut(appItem);
-		} else if (itemId == R.id.action_context_rename) {
-			alertRename(index);
-		} else if (itemId == R.id.action_context_settings) {
-			Config.startApp(requireActivity(), appItem.getTitle(), appItem.getPathExt(), true);
-		} else if (itemId == R.id.action_context_reinstall) {
-			InstallerDialog.newInstance(appItem.getId()).show(getParentFragmentManager(), "installer");
-		} else if (itemId == R.id.action_context_delete) {
-			alertDelete(appItem);
-		} else {
-			return super.onContextItemSelected(item);
-		}
-		return true;
-	}
-
 	private void requestAddShortcut(AppItem appItem) {
 		FragmentActivity activity = requireActivity();
 		Bitmap bitmap = AppUtils.getIconBitmap(appItem);
@@ -417,31 +547,6 @@ public class AppsListFragment extends ListFragment {
 				.setIcon(icon)
 				.build();
 		ShortcutManagerCompat.requestPinShortcut(activity, shortcut, null);
-	}
-
-	@Override
-	public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-		inflater.inflate(R.menu.main, menu);
-		final MenuItem searchItem = menu.findItem(R.id.action_search);
-		SearchView searchView = (SearchView) searchItem.getActionView();
-		searchViewDisposable = Observable.create((ObservableOnSubscribe<String>) emitter ->
-				searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-					@Override
-					public boolean onQueryTextSubmit(String query) {
-						emitter.onNext(query);
-						return true;
-					}
-
-					@Override
-					public boolean onQueryTextChange(String newText) {
-						emitter.onNext(newText);
-						return true;
-					}
-				})).debounce(300, TimeUnit.MILLISECONDS)
-				.map(String::toLowerCase)
-				.distinctUntilChanged()
-				.observeOn(AndroidSchedulers.mainThread())
-				.subscribe(charSequence -> adapter.getFilter().filter(charSequence));
 	}
 
 	@Override
@@ -500,8 +605,26 @@ public class AppsListFragment extends ListFragment {
 		preferences.edit().putInt(PREF_APP_SORT, sortVariant).apply();
 	}
 
+	private List<AppItem> lastItems = new java.util.ArrayList<>();
+
 	private void onDbUpdated(List<AppItem> items) {
-		adapter.setItems(items);
+		lastItems = items;
+		java.util.Set<String> pins = pinnedSet();
+		List<AppItem> ordered = new java.util.ArrayList<>();
+		for (AppItem it : items) {
+			if (pins.contains(it.getPathExt())) {
+				ordered.add(it);
+			}
+		}
+		for (AppItem it : items) {
+			if (!pins.contains(it.getPathExt())) {
+				ordered.add(it);
+			}
+		}
+		adapter.setPinned(pins);
+		adapter.setItems(ordered);
+		updateSortChip();
+		refreshTasks();
 		if (appUri != null) {
 			InstallerDialog.newInstance(appUri).show(getParentFragmentManager(), "installer");
 			appUri = null;

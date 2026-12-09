@@ -8,7 +8,11 @@ Chưa kiểm chứng trên máy thật (`NOT_RUN`). Lát cắt đầu của bả
 
 - **Số phiên bản:** `versionName` luôn dạng số `M.m.p.r` (ví dụ `1.4.0.0`); `versionCode` tính từ file `VERSION` theo công thức `M*100000000 + m*1000000 + p*10000 + r`, tăng đơn điệu và không phụ thuộc git. Bỏ hậu tố `-dev-N`. Đổi cách tính là một chiều: máy đã cài bản mới không cài lại được bản cũ có `versionCode` nhỏ hơn.
 - **Cập nhật:** kiểm tra bản mới nhất trên GitHub, so sánh theo từng số (không so chữ); báo rõ bản mới hơn, bằng nhau hoặc nhỏ hơn bản phát hành; lỗi mạng thì vẫn mở được trang tải thủ công.
-- Giao diện mở app mới (tác vụ, màn Khác...) đang thiết kế, chưa có trong mã.
+- **Trang chủ mới:** tiêu đề, ba chip (Tác vụ, Đang chạy, Sắp xếp), lưới game 3 cột, thanh điều hướng nổi 3 mục (Trang chủ, Thêm, Khác). Bỏ Bộ sưu tập và Tìm kiếm.
+- **Tác vụ:** game thoát màn hình vẫn được giữ; chip Tác vụ đưa game về, chip Đang chạy liệt kê và đóng từng tác vụ hoặc đóng tất cả.
+- **Nhấn giữ game:** bảng trượt mới (Khởi chạy, Thiết lập, Ghim lên đầu, Đổi tên, Lối tắt, Cài đặt lại, Gỡ cài đặt, Thông tin).
+- **Khác (cài đặt):** nhóm "Mặc định J2ME" ở đầu, "Che779 thêm" ở giữa, "Thông tin" ở cuối (cập nhật, hướng dẫn, giới thiệu, lưu nhật ký, thoát hoàn toàn).
+- **Chưa làm:** tốc độ giả lập, sửa bộ nhớ game, mục "Tác vụ" trong menu trong game, chỉnh lại màu các màn trong game. Bản V2 giữ giao diện cũ (overlay có bản layout riêng).
 
 ## [1.3.6] — Bản phát hành
 

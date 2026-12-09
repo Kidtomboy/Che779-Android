@@ -38,6 +38,12 @@ public class AppsListAdapter extends BaseAdapter implements Filterable {
 	private List<AppItem> filteredList = new ArrayList<>();
 	private final AppFilter appFilter = new AppFilter();
 	private CharSequence filterConstraint;
+	private java.util.Set<String> pinned = new java.util.HashSet<>();
+
+	public void setPinned(java.util.Set<String> set) {
+		pinned = set == null ? new java.util.HashSet<>() : set;
+		notifyDataSetChanged();
+	}
 
 	@Override
 	public int getCount() {
@@ -75,7 +81,7 @@ public class AppsListAdapter extends BaseAdapter implements Filterable {
 		} else {
 			holder.binding.icon.setImageResource(R.mipmap.ic_launcher);
 		}
-		holder.binding.name.setText(item.getTitle());
+		holder.binding.name.setText(pinned.contains(item.getPathExt()) ? "★ " + item.getTitle() : item.getTitle());
 		holder.binding.author.setText(item.getAuthor());
 		holder.binding.appVersion.setText(item.getVersion());
 

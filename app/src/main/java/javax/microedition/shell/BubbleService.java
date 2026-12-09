@@ -30,6 +30,7 @@ public class BubbleService extends Service {
 	private static final int ID = 779;
 	static final String ACTION_MODE = "com.che779.emulator.action.MODE";
 	static final String ACTION_STOP = "com.che779.emulator.action.STOP";
+	static final String ACTION_CLOSE = "com.che779.emulator.action.CLOSE_TASK";
 	static final String ACTION_TIME = "com.che779.emulator.action.TIME";
 
 	/** Thời điểm mở game đầu tiên (0 = chưa có game). */
@@ -129,6 +130,10 @@ public class BubbleService extends Service {
 			stopApp();
 			return START_NOT_STICKY;
 		}
+		if (ACTION_CLOSE.equals(act)) {
+			closeOne(intent.getIntExtra("id", 0));
+			return START_NOT_STICKY;
+		}
 		MicroActivity a = ContextHolder.getActivity();
 		int mode = a == null ? 0 : a.powerMode();
 		if (ACTION_MODE.equals(act) && a != null) {
@@ -147,6 +152,32 @@ public class BubbleService extends Service {
 		tick.removeCallbacks(tickTask);
 		startedAt = 0;
 		super.onDestroy();
+	}
+
+	/** Đóng một tác vụ từ màn hình chính; nếu activity không còn thì tự dọn tab và dừng tiến trình khi hết tab. */
+	private void closeOne(final int id) {
+		final Session s = Session.get(id);
+		if (s == null) {
+			RunningTasks.publish(getApplicationContext());
+			return;
+		}
+		s.userClosing = true;
+		MidletThread t = s.thread;
+		if (t != null) {
+			t.requestDestroy();
+		}
+		tick.postDelayed(() -> {
+			if (Session.get(id) != null) {
+				if (s.queue != null) {
+					s.queue.stopProcessing();
+				}
+				s.remove();
+			}
+			RunningTasks.publish(getApplicationContext());
+			if (Session.count() == 0 && ContextHolder.getActivity() == null) {
+				stopApp();
+			}
+		}, 2500);
 	}
 
 	private void stopApp() {

@@ -576,6 +576,7 @@ public class MicroActivity extends AppCompatActivity {
 		Session session = Session.create(appPath, nextDataSuffix(appPath, slotNo));
 		session.appName = appName;
 		session.slot = slotNo;
+		RunningTasks.publish(getApplicationContext());
 		if (pendingLabel != null && !pendingLabel.isEmpty()) {
 			session.label = pendingLabel;
 		}
