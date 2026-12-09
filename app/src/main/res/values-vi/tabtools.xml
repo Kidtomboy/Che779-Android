@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_lock_tab">Khóa tab</string>
+    <string name="action_tasks">Tác vụ đang chạy</string>
     <string name="action_guide">Hướng dẫn sử dụng</string>
     <string name="pref_auto_restart_title">Tự khởi động lại tab</string>
     <string name="pref_auto_restart_summary">Khi tab bị treo (một thao tác chạy quá 45 giây) hoặc game tự thoát ngoài ý muốn thì mở lại. Tối đa 5 lần liên tiếp mỗi tab, quá thì dừng.</string>

@@ -1,65 +1,63 @@
 <?xml version='1.0' encoding='utf-8'?>
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools">
-    <Preference android:key="hdr_j2me" android:title="MẶC ĐỊNH J2ME" android:summary="Cài đặt gốc của J2ME Loader" android:selectable="false" />
-    <ListPreference android:defaultValue="@string/pref_theme_default" android:entries="@array/pref_theme_entries" android:entryValues="@array/pref_theme_values" android:icon="@drawable/ic_setting_theme" android:key="pref_theme" app:useSimpleSummaryProvider="true" android:title="@string/pref_theme_title" />
-    <Preference android:key="pref_custom_background" android:icon="@drawable/ic_setting_theme" android:title="@string/pref_custom_background_title" android:summary="@string/pref_custom_background_summary" />
-    <Preference android:key="pref_clear_background" android:title="@string/pref_clear_background_title" android:summary="@string/pref_clear_background_summary" />
-    <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_setting_enable_statusbar" android:key="pref_main_fullscreen" android:title="@string/pref_main_fullscreen_title" android:summary="@string/pref_main_fullscreen_summary" />
-    <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_black_background" android:key="pref_black_background" android:summary="@string/pref_black_background_summary" android:title="@string/pref_black_background_title" />
-    <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_enable_action_bar" android:key="pref_actionbar_switch" android:summary="@string/pref_enable_actionbar_summary" android:title="@string/pref_enable_actionbar_title" />
-    <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_enable_statusbar" android:key="pref_statusbar_switch" android:summary="@string/pref_enable_actionbar_summary" android:title="@string/pref_enable_statusbar_title" />
-    <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_setting_add_cutout_area" android:key="pref_cutout_area_v2" android:title="@string/pref_add_cutout_area_title" app:isPreferenceVisible="false" tools:isPreferenceVisible="true" />
-    <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_keep_screen_on" android:key="pref_wakelock_switch" android:title="@string/pref_wakelock_title" />
-    <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_screenshot" android:key="pref_screenshot_switch" android:title="@string/pref_screenshot_title" android:summary="@string/pref_screenshot_summary" />
-    <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_setting_enable_vibration" android:key="pref_vibration_switch" android:title="@string/pref_vibration_title" />
-    <Preference android:key="pref_default_settings" android:icon="@drawable/ic_setting_default" android:title="@string/profiles" />
-    <Preference android:key="emulator_dir" android:icon="@drawable/ic_setting_folder" android:title="@string/pref_emulator_dir" tools:summary="/sdcard/J2ME-Che779" />
-    <Preference android:key="hdr_che779" android:title="CHE779 THÊM" android:summary="Tính năng do Che779 bổ sung" android:selectable="false" />
-    <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_setting_enable_statusbar" android:key="pref_bubble_enabled" android:title="@string/pref_bubble_title" android:summary="@string/pref_bubble_summary" />
-    <PreferenceCategory android:title="@string/pref_cat_treo">
-        <ListPreference android:defaultValue="0" android:entries="@array/pref_power_entries" android:entryValues="@array/pref_power_values" android:key="pref_power_mode" android:title="@string/pref_power_title" android:summary="%s" />
-        <ListPreference android:defaultValue="0" android:entries="@array/pref_hide_entries" android:entryValues="@array/pref_hide_values" android:key="pref_hide_level" android:title="@string/pref_hide_title" android:summary="@string/pref_hide_summary" />
-        <ListPreference android:defaultValue="5" android:entries="@array/pref_notif_entries" android:entryValues="@array/pref_notif_values" android:key="pref_notif_interval" android:title="@string/pref_notif_title" android:summary="%s" />
+    <PreferenceCategory android:title="CHẾ ĐỘ MÁY" app:iconSpaceReserved="false">
+        <ListPreference android:defaultValue="custom" android:entries="@array/c779_preset_entries" android:entryValues="@array/c779_preset_values" android:key="pref_preset" android:title="Chọn nhanh theo nhu cầu" android:summary="%s" />
     </PreferenceCategory>
-    <PreferenceCategory android:title="@string/pref_cat_bubble">
-        <SwitchPreferenceCompat android:defaultValue="false" android:key="pref_bubble_only_hang" android:title="@string/pref_bubble_only_title" android:summary="@string/pref_bubble_only_summary" />
-        <SeekBarPreference android:defaultValue="56" android:key="pref_bubble_size" android:max="96" app:min="32" app:showSeekBarValue="true" android:title="@string/pref_bubble_size_title" android:summary="@string/pref_bubble_size_summary" />
-        <SeekBarPreference android:defaultValue="85" android:key="pref_bubble_alpha" android:max="100" app:min="20" app:showSeekBarValue="true" android:title="@string/pref_bubble_alpha_title" android:summary="@string/pref_bubble_alpha_summary" />
+    <PreferenceCategory android:title="GIAO DIỆN" app:iconSpaceReserved="false">
+        <ListPreference android:defaultValue="@string/pref_theme_default" android:entries="@array/pref_theme_entries" android:entryValues="@array/pref_theme_values" android:icon="@drawable/ic_setting_theme" android:key="pref_theme" app:useSimpleSummaryProvider="true" android:title="@string/pref_theme_title" />
+        <Preference android:key="pref_custom_background" android:icon="@drawable/ic_setting_theme" android:title="@string/pref_custom_background_title" android:summary="@string/pref_custom_background_summary" />
+        <Preference android:key="pref_clear_background" android:title="@string/pref_clear_background_title" android:summary="@string/pref_clear_background_summary" />
+        <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_black_background" android:key="pref_black_background" android:summary="@string/pref_black_background_summary" android:title="@string/pref_black_background_title" />
+        <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_setting_enable_statusbar" android:key="pref_main_fullscreen" android:title="@string/pref_main_fullscreen_title" android:summary="@string/pref_main_fullscreen_summary" />
+        <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_enable_action_bar" android:key="pref_actionbar_switch" android:summary="@string/pref_enable_actionbar_summary" android:title="@string/pref_enable_actionbar_title" />
+        <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_enable_statusbar" android:key="pref_statusbar_switch" android:summary="@string/pref_enable_actionbar_summary" android:title="@string/pref_enable_statusbar_title" />
+        <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_setting_add_cutout_area" android:key="pref_cutout_area_v2" android:title="@string/pref_add_cutout_area_title" app:isPreferenceVisible="false" tools:isPreferenceVisible="true" />
     </PreferenceCategory>
-    <PreferenceCategory android:title="@string/pref_cat_fill">
-        <SwitchPreferenceCompat android:defaultValue="@bool/default_fill_grid" android:key="pref_fill_grid" android:title="@string/pref_fill_grid_title" android:summary="@string/pref_fill_grid_summary" />
-        <SwitchPreferenceCompat android:defaultValue="@bool/default_fill_float" android:key="pref_fill_float" android:title="@string/pref_fill_float_title" android:summary="@string/pref_fill_float_summary" />
-    </PreferenceCategory>
-    <PreferenceCategory android:title="@string/pref_cat_keypad">
+    <PreferenceCategory android:title="MÀN HÌNH VÀ PHÍM" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_keep_screen_on" android:key="pref_wakelock_switch" android:title="@string/pref_wakelock_title" />
+        <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/ic_setting_screenshot" android:key="pref_screenshot_switch" android:title="@string/pref_screenshot_title" android:summary="@string/pref_screenshot_summary" />
+        <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_setting_enable_vibration" android:key="pref_vibration_switch" android:title="@string/pref_vibration_title" />
         <SeekBarPreference android:defaultValue="100" android:key="pref_kp_opacity" android:title="@string/pref_kp_opacity_title" app:min="30" android:max="100" app:showSeekBarValue="true" />
         <SeekBarPreference android:defaultValue="100" android:key="pref_kp_size" android:title="@string/pref_kp_size_title" app:min="70" android:max="140" app:showSeekBarValue="true" />
         <ListPreference android:defaultValue="light" android:entries="@array/kp_theme_entries" android:entryValues="@array/kp_theme_values" android:key="pref_kp_theme" android:title="@string/pref_kp_theme_title" app:useSimpleSummaryProvider="true" />
         <Preference android:key="pref_kp_bg_pick" android:title="@string/pref_kp_bg_pick_title" android:summary="@string/pref_kp_bg_pick_summary" />
         <Preference android:key="pref_kp_bg_clear" android:title="@string/pref_kp_bg_clear_title" />
     </PreferenceCategory>
-    <PreferenceCategory android:title="@string/pref_cat_tabtools">
-        <SwitchPreferenceCompat android:defaultValue="false" android:key="pref_auto_restart" android:title="@string/pref_auto_restart_title" android:summary="@string/pref_auto_restart_summary" />
-        <Preference android:key="pref_proxy_manager" android:title="@string/pref_proxy_manager_title" android:summary="@string/pref_proxy_manager_summary" />
-        <Preference android:key="pref_guide" android:title="@string/pref_guide_title" android:summary="@string/pref_guide_summary" />
-    </PreferenceCategory>
-    <PreferenceCategory android:title="@string/pref_cat_perf">
+    <PreferenceCategory android:title="HIỆU NĂNG VÀ PIN" app:iconSpaceReserved="false">
+        <ListPreference android:defaultValue="0" android:entries="@array/pref_power_entries" android:entryValues="@array/pref_power_values" android:key="pref_power_mode" android:title="@string/pref_power_title" android:summary="%s" />
         <SwitchPreferenceCompat android:defaultValue="false" android:key="pref_headless" android:title="@string/pref_headless_title" android:summary="@string/pref_headless_summary" />
-    </PreferenceCategory>
-    <PreferenceCategory android:title="@string/pref_category_che779">
         <SwitchPreferenceCompat android:defaultValue="true" android:key="pref_mem_auto" android:title="@string/pref_mem_auto_title" />
         <EditTextPreference android:defaultValue="150" android:key="pref_mem_threshold_mb" android:title="@string/pref_mem_threshold_title" android:summary="@string/pref_mem_threshold_summary" />
         <EditTextPreference android:defaultValue="30" android:key="pref_mem_interval_s" android:title="@string/pref_mem_interval_title" />
         <ListPreference android:defaultValue="0" android:entries="@array/che779_sleep_entries" android:entryValues="@array/che779_sleep_values" android:key="pref_auto_sleep_sec" android:title="@string/pref_auto_sleep_title" app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
-    <PreferenceCategory android:title="@string/pref_category_experimental">
+    <PreferenceCategory android:title="TAB, TÁC VỤ VÀ CỬA SỔ NỔI" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat android:defaultValue="@bool/default_fill_grid" android:key="pref_fill_grid" android:title="@string/pref_fill_grid_title" android:summary="@string/pref_fill_grid_summary" />
+        <SwitchPreferenceCompat android:defaultValue="@bool/default_fill_float" android:key="pref_fill_float" android:title="@string/pref_fill_float_title" android:summary="@string/pref_fill_float_summary" />
+        <SwitchPreferenceCompat android:defaultValue="false" android:key="pref_auto_restart" android:title="@string/pref_auto_restart_title" android:summary="@string/pref_auto_restart_summary" />
+        <Preference android:key="pref_proxy_manager" android:title="@string/pref_proxy_manager_title" android:summary="@string/pref_proxy_manager_summary" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="BÓNG NỔI VÀ THÔNG BÁO" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/ic_setting_enable_statusbar" android:key="pref_bubble_enabled" android:title="@string/pref_bubble_title" android:summary="@string/pref_bubble_summary" />
+        <SwitchPreferenceCompat android:defaultValue="false" android:key="pref_bubble_only_hang" android:title="@string/pref_bubble_only_title" android:summary="@string/pref_bubble_only_summary" />
+        <SeekBarPreference android:defaultValue="56" android:key="pref_bubble_size" android:max="96" app:min="32" app:showSeekBarValue="true" android:title="@string/pref_bubble_size_title" android:summary="@string/pref_bubble_size_summary" />
+        <SeekBarPreference android:defaultValue="85" android:key="pref_bubble_alpha" android:max="100" app:min="20" app:showSeekBarValue="true" android:title="@string/pref_bubble_alpha_title" android:summary="@string/pref_bubble_alpha_summary" />
+        <ListPreference android:defaultValue="0" android:entries="@array/pref_hide_entries" android:entryValues="@array/pref_hide_values" android:key="pref_hide_level" android:title="@string/pref_hide_title" android:summary="@string/pref_hide_summary" />
+        <ListPreference android:defaultValue="5" android:entries="@array/pref_notif_entries" android:entryValues="@array/pref_notif_values" android:key="pref_notif_interval" android:title="@string/pref_notif_title" android:summary="%s" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="DỮ LIỆU" app:iconSpaceReserved="false">
+        <Preference android:key="pref_default_settings" android:icon="@drawable/ic_setting_default" android:title="@string/profiles" />
+        <Preference android:key="emulator_dir" android:icon="@drawable/ic_setting_folder" android:title="@string/pref_emulator_dir" tools:summary="/sdcard/J2ME-Che779" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="THỬ NGHIỆM" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat android:key="micro3d_using_message" app:defaultValue="false" android:icon="@drawable/ic_setting_message" android:title="@string/pref_mascot_title" android:summary="@string/pref_mascot_summary" />
     </PreferenceCategory>
-    <Preference android:key="hdr_info" android:title="THÔNG TIN" android:summary="Cập nhật, giới thiệu, nhật ký" android:selectable="false" />
-    <PreferenceCategory android:title="@string/pref_cat_update">
+    <PreferenceCategory android:title="THÔNG TIN" app:iconSpaceReserved="false">
         <Preference android:key="pref_check_update" android:title="@string/pref_check_update_title" android:summary="@string/pref_check_update_summary" />
+        <Preference android:key="pref_guide" android:title="@string/pref_guide_title" android:summary="@string/pref_guide_summary" />
+        <Preference android:key="pref_help" android:title="Hướng dẫn" android:summary="Xem lại cách dùng ứng dụng" />
+        <Preference android:key="pref_about" android:title="Giới thiệu" android:summary="Tổng quan ứng dụng và giấy phép thành phần" />
+        <Preference android:key="pref_save_log" android:title="Lưu nhật ký lỗi" android:summary="Ghi log gần nhất ra file để gửi hỗ trợ" />
+        <Preference android:key="pref_exit_all" android:title="Thoát hoàn toàn" android:summary="Dừng mọi game đang chạy ngầm" />
     </PreferenceCategory>
-    <Preference android:key="pref_help" android:title="Hướng dẫn" android:summary="Xem lại cách dùng ứng dụng" />
-    <Preference android:key="pref_about" android:title="Giới thiệu" android:summary="Tổng quan ứng dụng và giấy phép thành phần" />
-    <Preference android:key="pref_save_log" android:title="Lưu nhật ký lỗi" android:summary="Ghi log gần nhất ra file để gửi hỗ trợ" />
-    <Preference android:key="pref_exit_all" android:title="Thoát hoàn toàn" android:summary="Dừng mọi game đang chạy ngầm" />
 </androidx.preference.PreferenceScreen>

@@ -2486,10 +2486,40 @@ public class MicroActivity extends AppCompatActivity {
 		return true;
 	}
 
+	private void showTasksDialog() {
+		final java.util.List<Session> list = new java.util.ArrayList<>(Session.all());
+		if (list.isEmpty()) {
+			return;
+		}
+		java.util.Collections.sort(list, (a, b) -> Long.compare(a.startedAt, b.startedAt));
+		Session act = Session.active();
+		String[] names = new String[list.size()];
+		for (int i = 0; i < names.length; i++) {
+			Session s = list.get(i);
+			String n = s.label != null ? s.label : s.appName;
+			names[i] = (s == act ? "● " : "○ ") + n + "  ·  " + RunningTasks.formatElapsed(
+					Math.max(0, android.os.SystemClock.elapsedRealtime() - s.startedAt));
+		}
+		new androidx.appcompat.app.AlertDialog.Builder(this)
+				.setTitle(getString(R.string.action_tasks) + " (" + names.length + ")")
+				.setItems(names, (d, which) -> focusGrid(list.get(which)))
+				.setNeutralButton("Đóng tab đang chọn", (d, w) -> {
+					Session cur = Session.active();
+					if (cur != null) {
+						RunningTasks.requestClose(getApplicationContext(), cur.id);
+					}
+				})
+				.setNegativeButton("Đóng tất cả", (d, w) -> RunningTasks.requestClose(getApplicationContext(), 0))
+				.setPositiveButton(android.R.string.cancel, null)
+				.show();
+	}
+
 	@Override
 	public boolean onOptionsItemSelected(@NonNull MenuItem item) {
 		int id = item.getItemId();
-		if (id == R.id.action_exit_midlet) {
+		if (id == R.id.action_tasks) {
+			showTasksDialog();
+		} else if (id == R.id.action_exit_midlet) {
 			showExitConfirmation();
 		} else if (id == R.id.action_lock_tab) {
 			toggleLock();

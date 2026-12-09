@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_lock_tab">Lock tab</string>
+    <string name="action_tasks">Running tasks</string>
     <string name="action_guide">User guide</string>
     <string name="pref_auto_restart_title">Auto-restart tabs</string>
     <string name="pref_auto_restart_summary">Reopen a tab when it hangs (an action runs over 45 s) or the game quits unexpectedly. At most 5 times in a row per tab.</string>

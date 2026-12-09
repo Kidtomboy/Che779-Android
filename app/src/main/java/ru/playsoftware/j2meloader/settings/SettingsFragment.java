@@ -78,6 +78,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 	@Override
 	public void onCreatePreferences(Bundle bundle, String s) {
 		addPreferencesFromResource(R.xml.preferences);
+		findPreference("pref_preset").setOnPreferenceChangeListener((preference, newValue) -> {
+			applyPreset(String.valueOf(newValue));
+			return true;
+		});
 		findPreference("pref_custom_background").setOnPreferenceClickListener(preference -> {
 			pickBackgroundLauncher.launch(new String[]{"image/*"});
 			return true;
@@ -155,6 +159,46 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
 			findPreference(PREF_ADD_CUTOUT_AREA).setVisible(true);
 		}
+	}
+
+	private void applyPreset(String v) {
+		android.content.SharedPreferences sp = getPreferenceManager().getSharedPreferences();
+		android.content.SharedPreferences.Editor e = sp.edit();
+		switch (v) {
+			case "saver":
+				e.putString("pref_power_mode", "2").putBoolean("pref_mem_auto", true)
+						.putString("pref_auto_sleep_sec", "30").putString("pref_notif_interval", "30");
+				break;
+			case "balanced":
+				e.putString("pref_power_mode", "1").putBoolean("pref_mem_auto", true)
+						.putString("pref_auto_sleep_sec", "120").putString("pref_notif_interval", "5");
+				break;
+			case "perf":
+				e.putString("pref_power_mode", "0").putBoolean("pref_mem_auto", false)
+						.putString("pref_auto_sleep_sec", "0").putString("pref_notif_interval", "1");
+				break;
+			default:
+				return;
+		}
+		e.apply();
+		for (String k : new String[]{"pref_power_mode", "pref_mem_auto", "pref_auto_sleep_sec", "pref_notif_interval"}) {
+			Preference pr = findPreference(k);
+			if (pr instanceof androidx.preference.ListPreference) {
+				((androidx.preference.ListPreference) pr).setValue(sp.getString(k, ""));
+			} else if (pr instanceof androidx.preference.SwitchPreferenceCompat) {
+				((androidx.preference.SwitchPreferenceCompat) pr).setChecked(sp.getBoolean(k, false));
+			}
+		}
+		android.widget.Toast.makeText(requireContext(), "Đã áp dụng chế độ máy", android.widget.Toast.LENGTH_SHORT).show();
+	}
+
+	@Override
+	public void onViewCreated(android.view.View view, Bundle savedInstanceState) {
+		super.onViewCreated(view, savedInstanceState);
+		view.setBackgroundColor(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.c779_bg));
+		getListView().setClipToPadding(false);
+		int pad = (int) (12 * getResources().getDisplayMetrics().density);
+		getListView().setPadding(pad, pad, pad, pad * 3);
 	}
 
 	@RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
