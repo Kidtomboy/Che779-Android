@@ -2,6 +2,8 @@
 <resources>
     <string name="action_lock_tab">Lock tab</string>
     <string name="action_home">Back to menu (game keeps running)</string>
+    <string name="action_memory">Edit game memory (offline)</string>
+    <string name="action_speed">Emulation speed</string>
     <string name="action_tasks">Running tasks</string>
     <string name="action_guide">User guide</string>
     <string name="pref_auto_restart_title">Auto-restart tabs</string>

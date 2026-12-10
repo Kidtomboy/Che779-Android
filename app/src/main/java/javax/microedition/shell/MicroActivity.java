@@ -744,6 +744,7 @@ public class MicroActivity extends AppCompatActivity {
 			return;
 		}
 		prefPowerApplied = true;
+		MidletClock.setSpeedPercent(PreferenceManager.getDefaultSharedPreferences(this).getInt("game_speed_pct", 100));
 		android.content.SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(this);
 		int m = 0;
 		try {
@@ -2509,10 +2510,38 @@ public class MicroActivity extends AppCompatActivity {
 				.setNegativeButton("Đóng tất cả", (d, w) -> RunningTasks.requestClose(getApplicationContext(), 0)));
 	}
 
+	private void showSpeedDialog() {
+		if (DialogGate.busy()) {
+			return;
+		}
+		final int[] vals = {25, 50, 75, 100, 150, 200, 300};
+		final android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
+		int cur = sp.getInt("game_speed_pct", 100);
+		String[] names = new String[vals.length];
+		int sel = 3;
+		for (int i = 0; i < vals.length; i++) {
+			names[i] = vals[i] + "%" + (vals[i] == 100 ? " (bình thường)" : "");
+			if (vals[i] == cur) {
+				sel = i;
+			}
+		}
+		showDlg(new DialogGate.Builder(dctx()).setTitle("Tốc độ giả lập")
+				.setSingleChoiceItems(names, sel, (d, w) -> {
+					MidletClock.setSpeedPercent(vals[w]);
+					sp.edit().putInt("game_speed_pct", vals[w]).apply();
+					d.dismiss();
+				})
+				.setNegativeButton(android.R.string.cancel, null));
+	}
+
 	@Override
 	public boolean onOptionsItemSelected(@NonNull MenuItem item) {
 		int id = item.getItemId();
-		if (id == R.id.action_home) {
+		if (id == R.id.action_memory) {
+			MemoryEditorDialog.show(this);
+		} else if (id == R.id.action_speed) {
+			showSpeedDialog();
+		} else if (id == R.id.action_home) {
 			RunningTasks.goHome(this);
 		} else if (id == R.id.action_tasks) {
 			showTasksDialog();

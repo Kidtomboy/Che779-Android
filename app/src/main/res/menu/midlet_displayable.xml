@@ -8,6 +8,14 @@
         android:orderInCategory="5"
         android:title="@string/action_tasks" />
     <item
+        android:id="@+id/action_memory"
+        android:orderInCategory="61"
+        android:title="@string/action_memory" />
+    <item
+        android:id="@+id/action_speed"
+        android:orderInCategory="60"
+        android:title="@string/action_speed" />
+    <item
         android:id="@+id/action_exit_midlet"
         android:orderInCategory="20"
         android:title="@string/exit" />

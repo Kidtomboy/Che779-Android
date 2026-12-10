@@ -64,6 +64,8 @@ public final class Session {
 	public volatile String appName;
 	/** Tên tab do người dùng đặt (null = hiện số tab). */
 	public volatile String label;
+	/** Game đã mở kết nối mạng: khoá sửa bộ nhớ. */
+	public volatile boolean usedNetwork;
 	/** True khi tab này tham gia đồng bộ phím (chế độ lưới). */
 	public volatile boolean sync;
 	/** Nhóm đồng bộ phím (0 = không đồng bộ; 1..6 = số nhóm, mỗi nhóm một màu). */

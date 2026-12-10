@@ -68,6 +68,11 @@ public class AndroidMethodVisitor extends MethodVisitor {
 					mv.visitMethodInsn(opcode, owner, "sleep", "(J)V", false);
 					return;
 				}
+				if (opcode == INVOKESTATIC && name.equals("sleep")
+						&& (desc.equals("(J)V") || desc.equals("(JI)V"))) {
+					mv.visitMethodInsn(opcode, "javax/microedition/shell/MidletClock", name, desc, false);
+					return;
+				}
 				break;
 			case "java/lang/String":
 				if (name.equals("<init>") && desc.startsWith("([B") && !desc.endsWith("Ljava/lang/String;)V")) {
@@ -122,6 +127,11 @@ public class AndroidMethodVisitor extends MethodVisitor {
 			case "java/lang/System":
 				if (opcode == INVOKESTATIC && name.equals("getProperty")) {
 					mv.visitMethodInsn(opcode, "javax/microedition/shell/MidletSystem", name, desc, itf);
+					return;
+				}
+				if (opcode == INVOKESTATIC && desc.equals("()J")
+						&& (name.equals("currentTimeMillis") || name.equals("nanoTime"))) {
+					mv.visitMethodInsn(opcode, "javax/microedition/shell/MidletClock", name, desc, false);
 					return;
 				}
 				break;

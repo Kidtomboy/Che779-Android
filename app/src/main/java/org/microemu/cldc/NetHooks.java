@@ -90,6 +90,7 @@ public final class NetHooks {
 		Socket s = connect0(host, port);
 		Session session = Session.current();
 		if (session != null) {
+			session.usedNetwork = true;
 			session.track(s);
 		}
 		return s;
@@ -288,6 +289,7 @@ public final class NetHooks {
 		URLConnection cn = open0(url);
 		Session session = Session.current();
 		if (session != null) {
+			session.usedNetwork = true;
 			session.track(cn);
 		}
 		return cn;

@@ -50,6 +50,10 @@ public class MidletThread extends HandlerThread implements Handler.Callback {
 	private final MicroLoader microLoader;
 	private final String mainClass;
 	private MIDlet midlet;
+
+	MIDlet midletInstance() {
+		return midlet;
+	}
 	private final Handler handler;
 	private int state;
 
