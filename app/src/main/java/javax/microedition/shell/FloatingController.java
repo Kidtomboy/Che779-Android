@@ -444,6 +444,13 @@ final class FloatingController {
 		hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
 		hint.setPadding(dp(14), dp(8), dp(14), dp(4));
 		col.addView(hint);
+		menuItem(col, "\u25A4 Tác vụ đang chạy (" + Session.count() + ")", () -> {
+			if (callbacks != null) {
+				callbacks.onDock();
+				handler.postDelayed(() -> callbacks.onPickTab(), 500);
+			}
+		});
+		menuItem(col, "\u2302 Về trang chủ (game vẫn chạy)", () -> RunningTasks.goHome(ctx));
 		menuItem(col, "Mở lại app", () -> {
 			if (callbacks != null) {
 				callbacks.onDock();
