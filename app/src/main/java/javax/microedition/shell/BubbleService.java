@@ -111,11 +111,24 @@ public class BubbleService extends Service {
 				? new Notification.Builder(c, CHANNEL) : new Notification.Builder(c);
 		String name = mode >= 0 && mode < MicroActivity.POWER_NAMES.length ? MicroActivity.POWER_NAMES[mode] : "?";
 		String time = elapsedText();
-		String text = "Game đang chạy nền · Chế độ pin: " + name + " · Đã chạy: " + time;
+		java.util.List<Session> live = new java.util.ArrayList<>(Session.all());
+		java.util.Collections.sort(live, (x, y) -> Long.compare(x.startedAt, y.startedAt));
+		String text = live.size() + " tác vụ đang chạy · Pin: " + name + " · " + time;
+		Notification.InboxStyle inbox = new Notification.InboxStyle();
+		for (Session t : live) {
+			String n = t.label != null && !t.label.isEmpty() ? t.label : (t.appName == null ? "Tab " + t.slot : t.appName);
+			inbox.addLine(n + "  ·  " + RunningTasks.formatElapsed(
+					Math.max(0, android.os.SystemClock.elapsedRealtime() - t.startedAt)));
+		}
+		Intent home = new Intent(c, ru.playsoftware.j2meloader.MainActivity.class)
+				.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+		PendingIntent open = PendingIntent.getActivity(c, 9, home,
+				PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
 		b.setSmallIcon(R.mipmap.ic_launcher)
-				.setContentTitle(c.getString(R.string.app_name))
+				.setContentTitle("Che779 · tác vụ")
 				.setContentText(text)
-				.setStyle(new Notification.BigTextStyle().bigText(text))
+				.setContentIntent(open)
+				.setStyle(inbox.setSummaryText(text))
 				.setOngoing(true)
 				.addAction(R.mipmap.ic_launcher, "Chế độ", action(c, ACTION_MODE, 1))
 				.addAction(R.mipmap.ic_launcher, "\u23F1 " + time, action(c, ACTION_TIME, 3))
