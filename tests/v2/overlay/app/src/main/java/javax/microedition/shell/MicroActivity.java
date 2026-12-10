@@ -199,24 +199,7 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public void onTasks() {
-				if (DialogGate.busy() || tabs.isEmpty()) {
-					return;
-				}
-				final java.util.List<Session> list = new java.util.ArrayList<>(tabs);
-				String[] items = new String[list.size()];
-				for (int i = 0; i < items.length; i++) {
-					Session t = list.get(i);
-					items[i] = (t == Session.active() ? "● " : "○ ") + "Tab " + slotOf(t) + " — " + (t.appName == null ? "" : t.appName);
-				}
-				showDlg(new DialogGate.Builder(dctx()).setTitle("Tác vụ đang chạy (" + items.length + ")")
-						.setItems(items, (d, w) -> {
-							if (gridMode) {
-								focusGrid(list.get(w));
-							} else {
-								activate(list.get(w));
-							}
-						})
-						.setNegativeButton(android.R.string.cancel, null));
+				showTasksDialog();
 			}
 
 			@Override
@@ -1846,28 +1829,7 @@ public class MicroActivity extends AppCompatActivity {
 
 				@Override
 				public void onPickTab() {
-					if (DialogGate.busy()) {
-						return;
-					}
-					final java.util.List<Session> list = new java.util.ArrayList<>(tabs);
-					if (list.isEmpty()) {
-						return;
-					}
-					String[] items = new String[list.size()];
-					for (int i = 0; i < items.length; i++) {
-						Session t = list.get(i);
-						items[i] = "Tab " + slotOf(t) + " — " + (t.appName == null ? "" : t.appName);
-					}
-					showDlg(new DialogGate.Builder(dctx()).setTitle("Chọn tab")
-							.setItems(items, (d, w) -> {
-								if (gridMode) {
-									focusGrid(list.get(w));
-								} else {
-									activate(list.get(w));
-								}
-								updateFloatLabel();
-							})
-							.setNegativeButton(android.R.string.cancel, null));
+					showTasksDialog();
 				}
 
 				@Override
@@ -2651,6 +2613,51 @@ public class MicroActivity extends AppCompatActivity {
 		return true;
 	}
 
+	private void showTasksDialog() {
+		if (DialogGate.busy()) {
+			return;
+		}
+		final java.util.List<Session> list = new java.util.ArrayList<>(tabs);
+		if (list.isEmpty()) {
+			return;
+		}
+		Session act = Session.active();
+		String[] names = new String[list.size()];
+		for (int i = 0; i < names.length; i++) {
+			Session t = list.get(i);
+			String n = t.appName == null ? "" : t.appName;
+			if (t.label != null && !t.label.isEmpty()) {
+				n = t.label + " · " + n;
+			}
+			names[i] = (t == act ? "● " : "○ ") + "Tab " + slotOf(t) + " — " + n + "  ·  "
+					+ RunningTasks.formatElapsed(Math.max(0, android.os.SystemClock.elapsedRealtime() - t.startedAt))
+					+ (t.locked ? "  🔒" : "");
+		}
+		showDlg(new DialogGate.Builder(dctx())
+				.setTitle(getString(R.string.action_tasks) + " (" + names.length + ")")
+				.setItems(names, (d, which) -> {
+					if (gridMode) {
+						focusGrid(list.get(which));
+					} else {
+						activate(list.get(which));
+					}
+					updateFloatLabel();
+				})
+				.setNeutralButton("Đóng tab đang chọn", (d, w) -> {
+					Session cur = Session.active();
+					if (cur != null && !cur.locked) {
+						closeSession(cur);
+					}
+				})
+				.setNegativeButton("Đóng tất cả", (d, w) -> {
+					for (Session t : new java.util.ArrayList<>(tabs)) {
+						if (!t.locked) {
+							closeSession(t);
+						}
+					}
+				}));
+	}
+
 	private void showSpeedDialog() {
 		if (DialogGate.busy()) {
 			return;
@@ -2678,7 +2685,9 @@ public class MicroActivity extends AppCompatActivity {
 	@Override
 	public boolean onOptionsItemSelected(@NonNull MenuItem item) {
 		int id = item.getItemId();
-		if (id == R.id.action_memory) {
+		if (id == R.id.action_tasks) {
+			showTasksDialog();
+		} else if (id == R.id.action_memory) {
 			MemoryEditorDialog.show(this);
 		} else if (id == R.id.action_speed) {
 			showSpeedDialog();

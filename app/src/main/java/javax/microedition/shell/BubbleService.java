@@ -181,10 +181,15 @@ public class BubbleService extends Service {
 		}
 		tick.postDelayed(() -> {
 			if (Session.get(id) != null) {
-				if (s.queue != null) {
-					s.queue.stopProcessing();
+				MicroActivity live = ContextHolder.getActivity();
+				if (live != null) {
+					live.removeSession(s);
+				} else {
+					if (s.queue != null) {
+						s.queue.stopProcessing();
+					}
+					s.remove();
 				}
-				s.remove();
 			}
 			RunningTasks.publish(getApplicationContext());
 			if (Session.count() == 0 && ContextHolder.getActivity() == null) {

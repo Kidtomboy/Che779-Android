@@ -2504,10 +2504,16 @@ public class MicroActivity extends AppCompatActivity {
 				.setNeutralButton("Đóng tab đang chọn", (d, w) -> {
 					Session cur = Session.active();
 					if (cur != null && !cur.locked) {
-						RunningTasks.requestClose(getApplicationContext(), cur.id);
+						closeSession(cur);
 					}
 				})
-				.setNegativeButton("Đóng tất cả", (d, w) -> RunningTasks.requestClose(getApplicationContext(), 0)));
+				.setNegativeButton("Đóng tất cả", (d, w) -> {
+					for (Session t : new java.util.ArrayList<>(tabs)) {
+						if (!t.locked) {
+							closeSession(t);
+						}
+					}
+				}));
 	}
 
 	private void showSpeedDialog() {

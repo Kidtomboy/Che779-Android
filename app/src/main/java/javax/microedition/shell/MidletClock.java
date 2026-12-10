@@ -62,6 +62,11 @@ public final class MidletClock {
 		return Math.max(1L, Math.round(guestMillis / s));
 	}
 
+	/** Thay Object.wait(long) trong mã game: khoảng chờ tính theo thời gian game. */
+	public static void wait(Object monitor, long millis) throws InterruptedException {
+		monitor.wait(toRealMillis(millis));
+	}
+
 	public static void sleep(long millis) throws InterruptedException {
 		Thread.sleep(toRealMillis(millis));
 	}
