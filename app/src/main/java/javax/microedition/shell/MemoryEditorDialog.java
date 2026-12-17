@@ -34,6 +34,7 @@ final class MemoryEditorDialog {
 					.setPositiveButton(android.R.string.ok, null).show();
 			return;
 		}
+		SnapshotHelper.takeAsync(s, "truoc-khi-sua-bo-nho");
 		if (scanner == null || scannerSession != s.id) {
 			scanner = new MemoryScanner();
 			scannerSession = s.id;

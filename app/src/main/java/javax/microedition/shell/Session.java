@@ -215,6 +215,56 @@ public final class Session {
 		return s;
 	}
 
+	private final Object pauseLock = new Object();
+	private volatile boolean paused;
+	private long pausedAtNanos;
+	private long pausedGuestNanos;
+
+	/** Tạm dừng thật: đồng hồ game của phiên này đứng yên và các luồng game chờ ở lần sleep/wait kế tiếp. */
+	public void setPaused(boolean v) {
+		synchronized (pauseLock) {
+			if (paused == v) {
+				return;
+			}
+			long now = System.nanoTime();
+			if (v) {
+				pausedAtNanos = now;
+			} else {
+				pausedGuestNanos += (long) ((now - pausedAtNanos) * MidletClock.getSpeed());
+				pauseLock.notifyAll();
+			}
+			paused = v;
+		}
+	}
+
+	public boolean isPaused() {
+		return paused;
+	}
+
+	/** Tổng thời gian game đã đứng yên, tính theo đồng hồ game (ns). */
+	long pausedGuestNanos() {
+		synchronized (pauseLock) {
+			return pausedGuestNanos + (paused ? (long) ((System.nanoTime() - pausedAtNanos) * MidletClock.getSpeed()) : 0L);
+		}
+	}
+
+	/** Chặn luồng gọi cho đến khi hết tạm dừng. Không bao giờ chặn luồng giao diện. */
+	void awaitResume() throws InterruptedException {
+		if (!paused || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+			return;
+		}
+		synchronized (pauseLock) {
+			while (paused) {
+				pauseLock.wait();
+			}
+		}
+	}
+
+	/** Phiên gắn với luồng gọi, không lấy phiên đang hiện thay thế. */
+	static Session bound() {
+		return CURRENT.get();
+	}
+
 	/** Gắn luồng gọi (và mọi luồng nó tạo sau này) vào phiên này. */
 	public void bindCurrentThread() {
 		CURRENT.set(this);
@@ -252,6 +302,7 @@ public final class Session {
 	}
 
 	public void remove() {
+		setPaused(false);
 		com.che779.core.SessionInfo info = TaskCore.STORE.get(id);
 		if (info != null) {
 			removedLocked = info.locked;
@@ -263,6 +314,7 @@ public final class Session {
 			TaskCore.STORE.remove(id);
 		}
 		ALL.remove(id);
+		SnapshotHelper.takeAsync(this, "dong-tab");
 		RunningTasks.publish(javax.microedition.util.ContextHolder.getAppContext());
 		if (active == this) {
 			active = null;

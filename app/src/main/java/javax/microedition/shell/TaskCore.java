@@ -98,6 +98,7 @@ public final class TaskCore {
 				STORE.remove(id);
 				return;
 			}
+			s.setPaused(false);
 			MicroActivity live = ContextHolder.getActivity();
 			if (live != null) {
 				live.closeSession(s);
@@ -130,11 +131,32 @@ public final class TaskCore {
 
 		@Override
 		public void pause(int id) {
-			// tạm dừng thật dùng đồng hồ ảo: làm ở giai đoạn 3
+			Session s = Session.get(id);
+			if (s == null) {
+				return;
+			}
+			s.setPaused(true);
+			MidletThread t = s.thread;
+			if (t != null) {
+				t.postPause();
+			}
 		}
 
 		@Override
 		public void resume(int id) {
+			Session s = Session.get(id);
+			if (s == null) {
+				return;
+			}
+			s.setPaused(false);
+			MidletThread t = s.thread;
+			if (t != null) {
+				t.postResume();
+			}
+			MicroActivity a = ContextHolder.getActivity();
+			if (a != null && a.isVisible()) {
+				STORE.transition(id, SessionState.RUNNING);
+			}
 		}
 	}
 }

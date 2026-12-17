@@ -273,6 +273,25 @@ public class AppsListFragment extends Fragment {
 		binding.btnSort.setOnClickListener(v -> showSortDialog());
 		binding.btnAdd.setOnClickListener(v -> showAddSheet());
 		binding.btnCloseAll.setOnClickListener(v -> closeAllSessions());
+		binding.btnCrashDismiss.setOnClickListener(v -> {
+			javax.microedition.shell.CrashNote.clear(requireContext().getApplicationContext());
+			refreshCrash();
+		});
+		binding.btnCrashLog.setOnClickListener(v -> {
+			try {
+				LogUtils.writeLog();
+				Toast.makeText(requireContext(), R.string.log_saved, Toast.LENGTH_SHORT).show();
+			} catch (IOException e) {
+				Toast.makeText(requireContext(), R.string.error, Toast.LENGTH_SHORT).show();
+			}
+		});
+		binding.btnCrashRetry.setOnClickListener(v -> {
+			javax.microedition.shell.CrashNote.Note n = javax.microedition.shell.CrashNote.read(requireContext().getApplicationContext());
+			if (n != null) {
+				javax.microedition.shell.CrashNote.clear(requireContext().getApplicationContext());
+				Config.startApp(requireActivity(), n.name, n.appPath, false);
+			}
+		});
 		binding.navLibrary.setOnClickListener(v -> showPage(PAGE_LIBRARY));
 		binding.navSessions.setOnClickListener(v -> showPage(PAGE_SESSIONS));
 		binding.navTools.setOnClickListener(v -> showPage(PAGE_TOOLS));
@@ -376,6 +395,7 @@ public class AppsListFragment extends Fragment {
 		binding.sessionsEmpty.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
 		binding.btnCloseAll.setVisibility(n == 0 ? View.GONE : View.VISIBLE);
 		binding.shelfWrap.setVisibility(n == 0 ? View.GONE : View.VISIBLE);
+		refreshCrash();
 		StringBuilder sig = new StringBuilder();
 		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
 			sig.append(t.id).append('|').append(t.name).append('|').append(t.state).append('|').append(t.locked)
@@ -391,6 +411,29 @@ public class AppsListFragment extends Fragment {
 		for (final javax.microedition.shell.RunningTasks.Task t : lastTasks) {
 			binding.shelfBox.addView(SessionRows.shelfCard(ctx, t, () -> openTask(t)));
 			binding.sessionsBox.addView(SessionRows.sessionRow(ctx, t, () -> openTask(t), () -> closeTask(t)));
+		}
+	}
+
+	/** Hiện thẻ sự cố nếu game vừa dừng đột ngột và hiện không còn phiên nào của game đó. */
+	private void refreshCrash() {
+		if (binding == null || getContext() == null) {
+			return;
+		}
+		javax.microedition.shell.CrashNote.Note n = javax.microedition.shell.CrashNote.read(requireContext().getApplicationContext());
+		boolean show = n != null;
+		if (show) {
+			String want = normPath(n.appPath);
+			for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
+				if (normPath(t.appPath).equals(want) && t.state != com.che779.core.SessionState.CLOSED) {
+					show = false;
+					break;
+				}
+			}
+		}
+		binding.crashCard.setVisibility(show ? View.VISIBLE : View.GONE);
+		if (show) {
+			binding.crashTitle.setText((n.name.isEmpty() ? "Game" : n.name) + " vừa dừng đột ngột");
+			binding.crashDetail.setText(n.message);
 		}
 	}
 
@@ -500,6 +543,7 @@ public class AppsListFragment extends Fragment {
 		sheet.item("⚙", "Thiết lập", HomeSheet.TEXT,
 				() -> Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), true));
 		sheet.item("★", pinned ? "Bỏ ghim" : "Ghim lên đầu", HomeSheet.TEXT, () -> togglePin(item));
+		sheet.item("⟲", "Bản chụp dữ liệu", HomeSheet.TEXT, () -> showSnapshotsSheet(item));
 		sheet.item("✎", "Đổi tên", HomeSheet.TEXT, () -> alertRename(index));
 		if (ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext())) {
 			sheet.item("⌂", "Thêm lối tắt", HomeSheet.TEXT, () -> requestAddShortcut(item));
@@ -516,6 +560,83 @@ public class AppsListFragment extends Fragment {
 				.setPositiveButton(android.R.string.ok, null)
 				.show());
 		sheet.show();
+	}
+
+	private static String normPath(String p) {
+		if (p == null) {
+			return "";
+		}
+		String s = p.startsWith("file://") ? p.substring(7) : p;
+		while (s.length() > 1 && s.endsWith("/")) {
+			s = s.substring(0, s.length() - 1);
+		}
+		return s;
+	}
+
+	private boolean isRunning(AppItem item) {
+		String want = normPath(item.getPathExt());
+		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
+			if (normPath(t.appPath).equals(want) && t.state != com.che779.core.SessionState.CLOSED) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void toastFromWorker(final String msg) {
+		final Activity a = getActivity();
+		if (a != null) {
+			a.runOnUiThread(() -> Toast.makeText(a, msg, Toast.LENGTH_LONG).show());
+		}
+	}
+
+	private void showSnapshotsSheet(final AppItem item) {
+		refreshTasks();
+		final File data = new File(Config.getDataDir(), item.getPath());
+		final File root = javax.microedition.shell.SnapshotHelper.rootFor(data);
+		HomeSheet sheet = new HomeSheet(requireContext(), "Bản chụp dữ liệu", item.getTitle());
+		sheet.item("＋", "Chụp ngay", HomeSheet.ACCENT, () -> new Thread(() -> {
+			try {
+				File f = com.che779.core.DataSnapshots.create(data, root, false, "thu-cong", System.currentTimeMillis());
+				toastFromWorker(f == null ? "Game chưa có dữ liệu để chụp" : "Đã chụp dữ liệu");
+			} catch (IOException e) {
+				toastFromWorker("Không chụp được: " + e.getMessage());
+			}
+		}, "Che779-Snapshot").start());
+		java.util.List<com.che779.core.DataSnapshots.Snapshot> list = com.che779.core.DataSnapshots.list(root);
+		if (list.isEmpty()) {
+			sheet.note("Chưa có bản chụp nào. Bản tự động được tạo trước khi sửa bộ nhớ và khi đóng tab có dữ liệu mới.");
+		}
+		java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault());
+		for (final com.che779.core.DataSnapshots.Snapshot sn : list) {
+			String detail = (sn.auto ? "Tự động" : "Thủ công") + " · " + sn.label.replace('-', ' ');
+			sheet.itemWithButton(fmt.format(new java.util.Date(sn.time)), detail, "Khôi phục",
+					() -> confirmRestore(item, data, root, sn));
+		}
+		sheet.note("Khôi phục luôn chụp lại dữ liệu hiện tại trước, nên có thể quay lại.");
+		sheet.show();
+	}
+
+	private void confirmRestore(AppItem item, final File data, final File root, final com.che779.core.DataSnapshots.Snapshot sn) {
+		if (isRunning(item)) {
+			Toast.makeText(requireContext(), "Game đang chạy, hãy đóng phiên trước khi khôi phục", Toast.LENGTH_LONG).show();
+			return;
+		}
+		String when = new java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
+				.format(new java.util.Date(sn.time));
+		new AlertDialog.Builder(requireActivity())
+				.setTitle("Khôi phục dữ liệu")
+				.setMessage("Đưa dữ liệu của " + item.getTitle() + " về bản " + when + "? Dữ liệu hiện tại được chụp lại trước.")
+				.setPositiveButton(android.R.string.ok, (d, w) -> new Thread(() -> {
+					try {
+						com.che779.core.DataSnapshots.restore(data, root, sn.file, System.currentTimeMillis());
+						toastFromWorker("Đã khôi phục dữ liệu");
+					} catch (IOException e) {
+						toastFromWorker("Không khôi phục được, dữ liệu cũ vẫn giữ nguyên: " + e.getMessage());
+					}
+				}, "Che779-Restore").start())
+				.setNegativeButton(android.R.string.cancel, null)
+				.show();
 	}
 
 	private void updateSortChip() {

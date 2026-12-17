@@ -32,22 +32,34 @@ public final class MidletClock {
 		}
 	}
 
-	public static long nanoTime() {
-		if (speed == 1.0) {
-			synchronized (LOCK) {
-				return guestAnchorNanos + (System.nanoTime() - realAnchorNanos);
-			}
-		}
-		synchronized (LOCK) {
-			return guestAnchorNanos + (long) ((System.nanoTime() - realAnchorNanos) * speed);
+	/** Thời gian phiên của luồng gọi đã bị tạm dừng (ns, theo đồng hồ game). */
+	private static long pausedShift() {
+		Session s = Session.bound();
+		return s == null ? 0L : s.pausedGuestNanos();
+	}
+
+	private static void block() throws InterruptedException {
+		Session s = Session.bound();
+		if (s != null) {
+			s.awaitResume();
 		}
 	}
 
+	public static long nanoTime() {
+		long base;
+		synchronized (LOCK) {
+			base = guestAnchorNanos + (long) ((System.nanoTime() - realAnchorNanos) * speed);
+		}
+		return base - pausedShift();
+	}
+
 	public static long currentTimeMillis() {
+		long base;
 		synchronized (LOCK) {
 			long elapsed = System.nanoTime() - realAnchorNanos;
-			return wallAnchorMillis + (long) (elapsed * speed) / 1000000L;
+			base = wallAnchorMillis + (long) (elapsed * speed) / 1000000L;
 		}
+		return base - pausedShift() / 1000000L;
 	}
 
 	/** Đổi khoảng chờ tính theo thời gian game sang thời gian thật. */
@@ -64,14 +76,22 @@ public final class MidletClock {
 
 	/** Thay Object.wait(long) trong mã game: khoảng chờ tính theo thời gian game. */
 	public static void wait(Object monitor, long millis) throws InterruptedException {
+		Session s = Session.bound();
+		while (s != null && s.isPaused() && android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+			// chờ trên chính monitor để không giữ khoá của game khi đang tạm dừng
+			monitor.wait(100);
+		}
 		monitor.wait(toRealMillis(millis));
 	}
 
 	public static void sleep(long millis) throws InterruptedException {
+		block();
 		Thread.sleep(toRealMillis(millis));
+		block();
 	}
 
 	public static void sleep(long millis, int nanos) throws InterruptedException {
+		block();
 		if (speed == 1.0) {
 			Thread.sleep(millis, nanos);
 		} else {

@@ -39,6 +39,7 @@ public final class Che779Diag {
 		final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
 		Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
 			error("Uncaught in thread " + t.getName(), e);
+			CrashNote.record(e);
 			if (prev != null) {
 				prev.uncaughtException(t, e);
 			}

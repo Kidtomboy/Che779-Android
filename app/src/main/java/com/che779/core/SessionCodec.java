@@ -9,8 +9,8 @@ import java.util.List;
 
 /**
  * Mã hoá danh sách phiên thành văn bản để tiến trình game gửi sang tiến trình chính.
- * Mỗi dòng: id, tên, startedAt, trạng thái, khoá (0/1), online (0/1), phân cách bằng tab.
- * Đọc được cả dạng cũ 3 cột (id, tên, startedAt).
+ * Mỗi dòng: id, tên, startedAt, trạng thái, khoá (0/1), online (0/1), đường dẫn game, phân cách bằng tab.
+ * Đọc được cả dạng cũ 3 cột (id, tên, startedAt) và 6 cột.
  */
 public final class SessionCodec {
 	private SessionCodec() {
@@ -24,7 +24,8 @@ public final class SessionCodec {
 		StringBuilder sb = new StringBuilder();
 		for (SessionInfo s : list) {
 			sb.append(s.id).append('\t').append(clean(s.name)).append('\t').append(s.startedAt).append('\t')
-					.append(s.state.name()).append('\t').append(s.locked ? 1 : 0).append('\t').append(s.online ? 1 : 0).append('\n');
+					.append(s.state.name()).append('\t').append(s.locked ? 1 : 0).append('\t').append(s.online ? 1 : 0).append('\t')
+					.append(clean(s.appPath)).append('\n');
 		}
 		return sb.toString();
 	}
@@ -48,7 +49,8 @@ public final class SessionCodec {
 				SessionState st = p.length > 3 ? SessionState.parse(p[3], SessionState.RUNNING) : SessionState.RUNNING;
 				boolean lk = p.length > 4 && "1".equals(p[4]);
 				boolean on = p.length > 5 && "1".equals(p[5]);
-				out.add(new SessionInfo(id, p[1], "", at, st, lk, on));
+				String path = p.length > 6 ? p[6] : "";
+				out.add(new SessionInfo(id, p[1], path, at, st, lk, on));
 			} catch (NumberFormatException ignored) {
 			}
 		}

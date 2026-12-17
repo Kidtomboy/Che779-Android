@@ -223,12 +223,17 @@ public class CoreTest {
 		assertFalse(back.get(0).online);
 		assertTrue(back.get(1).online);
 		assertEquals("Tên có tab", back.get(1).name);
+		assertEquals("/g2", back.get(1).appPath);
 		assertEquals(SessionState.RUNNING, back.get(1).state);
 		List<SessionInfo> old = SessionCodec.decode("7\tCũ\t12345\n\nrác\n8\tX\tabc\n");
 		assertEquals(1, old.size());
 		assertEquals(7, old.get(0).id);
 		assertEquals(SessionState.RUNNING, old.get(0).state);
 		assertFalse(old.get(0).locked);
+		assertEquals("", old.get(0).appPath);
+		List<SessionInfo> six = SessionCodec.decode("3\tA\t5\tRUNNING\t0\t1\n");
+		assertEquals(1, six.size());
+		assertTrue(six.get(0).online);
 	}
 
 	@Test

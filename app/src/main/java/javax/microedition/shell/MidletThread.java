@@ -145,6 +145,18 @@ public class MidletThread extends HandlerThread implements Handler.Callback {
 		if (t != null) t.state = PAUSED;
 	}
 
+	/** Gửi lệnh tạm dừng tới đúng tab này (dùng khi người dùng bấm Tạm dừng). */
+	void postPause() {
+		handler.obtainMessage(PAUSE).sendToTarget();
+	}
+
+	/** Gửi lệnh tiếp tục tới đúng tab này. */
+	void postResume() {
+		if (!session.isPaused()) {
+			handler.obtainMessage(START).sendToTarget();
+		}
+	}
+
 	static void pauseApp() {
 		if (Session.grid) {
 			for (Session s : Session.all()) {
@@ -223,7 +235,7 @@ public class MidletThread extends HandlerThread implements Handler.Callback {
 				}
 				break;
 			case START:
-				if (state != PAUSED) {
+				if (state != PAUSED || session.isPaused()) {
 					break;
 				}
 				try {

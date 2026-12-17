@@ -1842,6 +1842,8 @@ public class MicroActivity extends AppCompatActivity {
 		}
 		visible = true;
 		TaskCore.setForeground(true);
+		TaskCore.STORE.addListener(pauseListener);
+		updatePauseCover();
 		resetSleepTimer();
 		MidletThread.resumeApp();
 		uiHandler.postDelayed(this::autoShowKeypad, 600);
@@ -1853,6 +1855,7 @@ public class MicroActivity extends AppCompatActivity {
 		if (!floating) {
 			TaskCore.setForeground(false);
 		}
+		TaskCore.STORE.removeListener(pauseListener);
 		Che779Backup.saveAsync(this);
 		uiHandler.removeCallbacks(sleepRunnable);
 		hideSoftInput();
@@ -2379,30 +2382,101 @@ public class MicroActivity extends AppCompatActivity {
 		finishAndRemoveTask();
 	}
 
-	/** Hộp "Rời khỏi game": về menu (game chạy nền), đóng tab, hoặc thoát hết khi có nhiều tab. */
+	/** Hộp "Rời khỏi game": về menu (game chạy nền), tạm dừng (chỉ game offline), đóng tab, hoặc thoát hết. */
 	public void showExitConfirmation() {
 		final Session cur = Session.active();
 		final boolean many = tabs.size() > 1;
-		String[] items = many
-				? new String[]{"Về menu, game vẫn chạy", "Đóng tab đang chọn", "Thoát hết " + tabs.size() + " tab"}
-				: new String[]{"Về menu, game vẫn chạy", "Đóng game này"};
+		final java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+		final java.util.ArrayList<Runnable> acts = new java.util.ArrayList<>();
+		labels.add("Về menu, game vẫn chạy");
+		acts.add(() -> RunningTasks.goHome(this));
+		com.che779.core.SessionInfo info = cur == null ? null : TaskCore.STORE.get(cur.id);
+		if (info != null && !info.online && (info.state == com.che779.core.SessionState.RUNNING
+				|| info.state == com.che779.core.SessionState.BACKGROUND)) {
+			labels.add("Tạm dừng (đồng hồ game đứng yên)");
+			acts.add(() -> TaskCore.BUS.send(com.che779.core.CommandType.PAUSE, cur.id));
+		}
+		labels.add(many ? "Đóng tab đang chọn" : "Đóng game này");
+		acts.add(() -> {
+			if (!many) {
+				showExitConfirmationSingle();
+			} else if (cur != null && !blockedByLock(cur)) {
+				userClose(cur);
+			}
+		});
+		if (many) {
+			labels.add("Thoát hết " + tabs.size() + " tab");
+			acts.add(this::exitAll);
+		}
 		new DialogGate.Builder(this)
 				.setTitle("Rời khỏi game")
-				.setItems(items, (d, which) -> {
-					if (which == 0) {
-						RunningTasks.goHome(this);
-					} else if (which == 1) {
-						if (!many) {
-							showExitConfirmationSingle();
-						} else if (cur != null && !blockedByLock(cur)) {
-							userClose(cur);
-						}
-					} else {
-						exitAll();
-					}
-				})
+				.setItems(labels.toArray(new String[0]), (d, which) -> acts.get(which).run())
 				.setNegativeButton(android.R.string.cancel, null)
 				.show();
+	}
+
+	private android.view.View pauseCover;
+	private final com.che779.core.SessionStore.Listener pauseListener = snap -> uiHandler.post(this::updatePauseCover);
+
+	/** Màn "Đã tạm dừng" phủ lên tab đang chọn khi phiên ở trạng thái tạm dừng. */
+	private void updatePauseCover() {
+		if (binding == null) {
+			return;
+		}
+		final Session a = Session.active();
+		com.che779.core.SessionInfo i = a == null ? null : TaskCore.STORE.get(a.id);
+		boolean show = i != null && i.state == com.che779.core.SessionState.SLEEPING;
+		if (!show) {
+			if (pauseCover != null) {
+				binding.midletFrame.removeView(pauseCover);
+				pauseCover = null;
+			}
+			return;
+		}
+		if (pauseCover != null) {
+			return;
+		}
+		final android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+		box.setOrientation(android.widget.LinearLayout.VERTICAL);
+		box.setGravity(android.view.Gravity.CENTER);
+		box.setBackgroundColor(0xE6000000);
+		box.setClickable(true);
+		int pad = (int) (24 * getResources().getDisplayMetrics().density);
+		box.setPadding(pad, pad, pad, pad);
+		android.widget.TextView title = new android.widget.TextView(this);
+		title.setText("Đã tạm dừng");
+		title.setTextSize(20);
+		title.setTextColor(getResources().getColor(R.color.tk_text));
+		title.setGravity(android.view.Gravity.CENTER);
+		box.addView(title);
+		android.widget.TextView sub = new android.widget.TextView(this);
+		sub.setText("Đồng hồ game đứng yên, tiếp tục sẽ không bị mất thời gian.");
+		sub.setTextSize(13);
+		sub.setTextColor(getResources().getColor(R.color.tk_dim));
+		sub.setGravity(android.view.Gravity.CENTER);
+		sub.setPadding(0, pad / 2, 0, pad);
+		box.addView(sub);
+		android.widget.TextView go = new android.widget.TextView(this);
+		go.setText("Tiếp tục");
+		go.setTextSize(15);
+		go.setGravity(android.view.Gravity.CENTER);
+		go.setTextColor(getResources().getColor(R.color.tk_on_accent));
+		go.setBackgroundResource(R.drawable.tk_btn_accent);
+		go.setMinHeight((int) (48 * getResources().getDisplayMetrics().density));
+		go.setPadding(pad * 2, 0, pad * 2, 0);
+		go.setOnClickListener(v -> TaskCore.BUS.send(com.che779.core.CommandType.RESUME, a.id));
+		box.addView(go);
+		android.widget.TextView home = new android.widget.TextView(this);
+		home.setText("Về menu");
+		home.setTextSize(14);
+		home.setGravity(android.view.Gravity.CENTER);
+		home.setTextColor(getResources().getColor(R.color.tk_accent));
+		home.setPadding(pad, pad / 2, pad, pad / 2);
+		home.setOnClickListener(v -> RunningTasks.goHome(this));
+		box.addView(home);
+		pauseCover = box;
+		binding.midletFrame.addView(box, new android.widget.FrameLayout.LayoutParams(
+				android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
 	}
 
 	public void showExitConfirmationSingle() {

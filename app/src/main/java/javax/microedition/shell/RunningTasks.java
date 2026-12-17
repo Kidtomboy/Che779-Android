@@ -25,14 +25,16 @@ public final class RunningTasks {
 		public final com.che779.core.SessionState state;
 		public final boolean locked;
 		public final boolean online;
+		public final String appPath;
 
-		Task(int id, String name, long startedAt, com.che779.core.SessionState state, boolean locked, boolean online) {
+		Task(int id, String name, long startedAt, com.che779.core.SessionState state, boolean locked, boolean online, String appPath) {
 			this.id = id;
 			this.name = name;
 			this.startedAt = startedAt;
 			this.state = state;
 			this.locked = locked;
 			this.online = online;
+			this.appPath = appPath;
 		}
 
 		public long elapsedMs() {
@@ -96,7 +98,7 @@ public final class RunningTasks {
 				buf.write(chunk, 0, n);
 			}
 			for (com.che779.core.SessionInfo i : com.che779.core.SessionCodec.decode(buf.toString("UTF-8"))) {
-				list.add(new Task(i.id, i.name, i.startedAt, i.state, i.locked, i.online));
+				list.add(new Task(i.id, i.name, i.startedAt, i.state, i.locked, i.online, i.appPath));
 			}
 		} catch (Exception ignored) {
 		}
