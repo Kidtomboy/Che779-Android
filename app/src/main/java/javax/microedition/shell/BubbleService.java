@@ -167,35 +167,19 @@ public class BubbleService extends Service {
 		super.onDestroy();
 	}
 
-	/** Đóng một tác vụ từ màn hình chính; nếu activity không còn thì tự dọn tab và dừng tiến trình khi hết tab. */
+	/** Đóng một tác vụ từ màn hình chính, qua cổng lệnh (tab khoá thì từ chối). Hết tab và không còn activity thì dừng tiến trình. */
 	private void closeOne(final int id) {
-		final Session s = Session.get(id);
-		if (s == null) {
-			RunningTasks.publish(getApplicationContext());
-			return;
+		com.che779.core.CommandBus.Result r = TaskCore.BUS.send(com.che779.core.CommandType.CLOSE, id);
+		if (r.denied()) {
+			android.widget.Toast.makeText(getApplicationContext(), r.reason, android.widget.Toast.LENGTH_SHORT).show();
 		}
-		s.userClosing = true;
-		MidletThread t = s.thread;
-		if (t != null) {
-			t.requestDestroy();
-		}
+		RunningTasks.publish(getApplicationContext());
 		tick.postDelayed(() -> {
-			if (Session.get(id) != null) {
-				MicroActivity live = ContextHolder.getActivity();
-				if (live != null) {
-					live.removeSession(s);
-				} else {
-					if (s.queue != null) {
-						s.queue.stopProcessing();
-					}
-					s.remove();
-				}
-			}
 			RunningTasks.publish(getApplicationContext());
 			if (Session.count() == 0 && ContextHolder.getActivity() == null) {
 				stopApp();
 			}
-		}, 2500);
+		}, 3500);
 	}
 
 	private void stopApp() {

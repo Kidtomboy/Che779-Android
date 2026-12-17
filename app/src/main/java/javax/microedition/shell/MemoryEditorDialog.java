@@ -28,7 +28,7 @@ final class MemoryEditorDialog {
 			Toast.makeText(a, "Chưa có game đang chạy để sửa", Toast.LENGTH_SHORT).show();
 			return;
 		}
-		if (s.usedNetwork) {
+		if (s.isOnline()) {
 			new AlertDialog.Builder(a).setTitle("Sửa bộ nhớ đã khoá")
 					.setMessage("Game này đã kết nối mạng trong phiên chạy. Để tránh gian lận khi chơi trực tuyến, tính năng chỉ dùng được khi game chưa online. Thoát hẳn tab rồi mở lại để dùng.")
 					.setPositiveButton(android.R.string.ok, null).show();

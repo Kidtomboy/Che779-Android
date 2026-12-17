@@ -9,11 +9,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,11 +22,17 @@ public final class RunningTasks {
 		public final int id;
 		public final String name;
 		public final long startedAt;
+		public final com.che779.core.SessionState state;
+		public final boolean locked;
+		public final boolean online;
 
-		Task(int id, String name, long startedAt) {
+		Task(int id, String name, long startedAt, com.che779.core.SessionState state, boolean locked, boolean online) {
 			this.id = id;
 			this.name = name;
 			this.startedAt = startedAt;
+			this.state = state;
+			this.locked = locked;
+			this.online = online;
 		}
 
 		public long elapsedMs() {
@@ -40,24 +44,17 @@ public final class RunningTasks {
 	}
 
 	/** Gọi từ tiến trình :midlet mỗi khi danh sách tab thay đổi. */
-	public static void publish(Context c) {
+	public static synchronized void publish(Context c) {
 		if (c == null) {
 			return;
 		}
 		try {
-			StringBuilder sb = new StringBuilder();
-			for (Session s : Session.all()) {
-				String n = s.label != null && !s.label.isEmpty() ? s.label : s.appName;
-				if (n == null) {
-					n = "";
-				}
-				sb.append(s.id).append('\t').append(n.replace('\t', ' ').replace('\n', ' '))
-						.append('\t').append(s.startedAt).append('\n');
-			}
+			TaskCore.syncNames();
+			String text = com.che779.core.SessionCodec.encode(TaskCore.STORE.snapshot());
 			File f = new File(c.getFilesDir(), FILE);
 			File tmp = new File(c.getFilesDir(), FILE + ".tmp");
 			try (FileOutputStream out = new FileOutputStream(tmp)) {
-				out.write(sb.toString().getBytes("UTF-8"));
+				out.write(text.getBytes("UTF-8"));
 			}
 			if (!tmp.renameTo(f)) {
 				f.delete();
@@ -78,14 +75,15 @@ public final class RunningTasks {
 			f.delete();
 			return list;
 		}
-		try (BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"))) {
-			String line;
-			while ((line = r.readLine()) != null) {
-				String[] p = line.split("\t", -1);
-				if (p.length < 3) {
-					continue;
-				}
-				list.add(new Task(Integer.parseInt(p[0]), p[1], Long.parseLong(p[2])));
+		try (java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+				FileInputStream in = new FileInputStream(f)) {
+			byte[] chunk = new byte[4096];
+			int n;
+			while ((n = in.read(chunk)) > 0) {
+				buf.write(chunk, 0, n);
+			}
+			for (com.che779.core.SessionInfo i : com.che779.core.SessionCodec.decode(buf.toString("UTF-8"))) {
+				list.add(new Task(i.id, i.name, i.startedAt, i.state, i.locked, i.online));
 			}
 		} catch (Exception ignored) {
 		}

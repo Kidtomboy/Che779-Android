@@ -402,6 +402,8 @@ public class MicroActivity extends AppCompatActivity {
 	private static final int LIMIT_AUTO = 5;
 	/** Tab bị coi là treo khi một sự kiện chạy quá lâu như vậy. */
 	private static final long HANG_MS = 45000;
+	/** Sau bao lâu một sự kiện chạy chưa xong thì tab được đánh dấu "Không phản hồi". */
+	private static final long NOT_RESPONDING_MS = 8000;
 	/** Tab chạy ổn định quá thời gian này thì đếm lại số lần tự khởi động lại. */
 	private static final long STABLE_MS = 5 * 60 * 1000;
 	/** Bước kế tiếp của đợt khởi động lại hàng loạt. */
@@ -453,6 +455,21 @@ public class MicroActivity extends AppCompatActivity {
 					watchdogOn = false;
 					return;
 				}
+				long nowState = android.os.SystemClock.elapsedRealtime();
+				for (Session t : new java.util.ArrayList<>(tabs)) {
+					javax.microedition.lcdui.event.EventQueue q = t.queue;
+					com.che779.core.SessionInfo info = TaskCore.STORE.get(t.id);
+					if (q == null || info == null) {
+						continue;
+					}
+					long busy = q.busySince;
+					boolean hung = busy > 0 && nowState - busy > NOT_RESPONDING_MS;
+					if (hung && info.state == com.che779.core.SessionState.RUNNING) {
+						TaskCore.STORE.transition(t.id, com.che779.core.SessionState.NOT_RESPONDING);
+					} else if (!hung && info.state == com.che779.core.SessionState.NOT_RESPONDING) {
+						TaskCore.STORE.transition(t.id, com.che779.core.SessionState.RUNNING);
+					}
+				}
 				if (autoRestartOn()) {
 					long now = android.os.SystemClock.elapsedRealtime();
 					for (Session t : new java.util.ArrayList<>(tabs)) {
@@ -477,15 +494,15 @@ public class MicroActivity extends AppCompatActivity {
 		if (a == null) {
 			return;
 		}
-		a.locked = !a.locked;
-		Toast.makeText(this, "Tab " + slotOf(a) + (a.locked ? " đã khóa: không đóng/khởi động lại nhầm" : " đã mở khóa"), Toast.LENGTH_SHORT).show();
+		TaskCore.BUS.send(a.isLocked() ? com.che779.core.CommandType.UNLOCK : com.che779.core.CommandType.LOCK, a.id);
+		Toast.makeText(this, "Tab " + slotOf(a) + (a.isLocked() ? " đã khóa: không đóng/khởi động lại nhầm" : " đã mở khóa"), Toast.LENGTH_SHORT).show();
 		refreshTabBar();
 		saveTabs();
 	}
 
 	/** Tab đang khóa thì chặn thao tác đóng; có báo cho người dùng. */
 	private boolean blockedByLock(Session s) {
-		if (s != null && s.locked) {
+		if (s != null && s.isLocked()) {
 			Toast.makeText(this, "Tab " + slotOf(s) + " đang khóa. Mở khóa trong menu trước", Toast.LENGTH_SHORT).show();
 			return true;
 		}
@@ -533,7 +550,7 @@ public class MicroActivity extends AppCompatActivity {
 					target = x;
 				}
 			}
-			if (target == null || target.locked) {
+			if (target == null || target.isLocked()) {
 				continue;
 			}
 			batchNext = () -> restartBatch(nos);
@@ -588,7 +605,7 @@ public class MicroActivity extends AppCompatActivity {
 		if (pendingLabel != null && !pendingLabel.isEmpty()) {
 			session.label = pendingLabel;
 		}
-		session.locked = pendingLock;
+		session.setLocked(pendingLock);
 		pendingLock = false;
 		pendingSlot = 0;
 		pendingLabel = null;
@@ -662,7 +679,7 @@ public class MicroActivity extends AppCompatActivity {
 				o.put("p", t.appPath);
 				o.put("s", slotOf(t));
 				o.put("l", t.label == null ? "" : t.label);
-				o.put("k", t.locked);
+				o.put("k", t.isLocked());
 				arr.put(o);
 			}
 		} catch (org.json.JSONException ignored) {
@@ -694,7 +711,7 @@ public class MicroActivity extends AppCompatActivity {
 			if (!lb.isEmpty()) {
 				f.label = lb;
 			}
-			f.locked = f0.optBoolean("k", false);
+			f.setLocked(f0.optBoolean("k", false));
 			refreshTabBar();
 			for (int i = 1; i < arr.length(); i++) {
 				org.json.JSONObject o = arr.getJSONObject(i);
@@ -1013,7 +1030,7 @@ public class MicroActivity extends AppCompatActivity {
 					if (gridMode) {
 						emptyTabs++; // ô trở về "Mở game"
 					}
-					closeSession(s); // tab cuối: chỉ thoát game; ấn lần nữa mới báo không xoá được
+					userClose(s); // tab cuối: chỉ thoát game; ấn lần nữa mới báo không xoá được
 				})
 				.setNegativeButton(android.R.string.cancel, null)
 				.show();
@@ -1097,7 +1114,7 @@ public class MicroActivity extends AppCompatActivity {
 		final String path = s.appPath;
 		final int slotNo = slotOf(s);
 		final String lbl = s.label;
-		final boolean lk = s.locked;
+		final boolean lk = s.isLocked();
 		s.closeNet();
 		s.restartAfter = () -> {
 			pendingSlot = slotNo;
@@ -1121,8 +1138,19 @@ public class MicroActivity extends AppCompatActivity {
 		return true;
 	}
 
+	/** Đóng tab theo yêu cầu người dùng: đi qua cổng lệnh để áp dụng khoá tab và chống đóng hai lần. */
+	void userClose(Session s) {
+		if (s == null) {
+			return;
+		}
+		com.che779.core.CommandBus.Result r = TaskCore.BUS.send(com.che779.core.CommandType.CLOSE, s.id);
+		if (r.denied()) {
+			Toast.makeText(this, r.reason, Toast.LENGTH_SHORT).show();
+		}
+	}
+
 	/** Asks the game of a tab to exit; the tab disappears when it does. */
-	private void closeSession(Session s) {
+	void closeSession(Session s) {
 		s.userClosing = true;
 		MidletThread t = s.thread;
 		if (t != null) {
@@ -1169,7 +1197,7 @@ public class MicroActivity extends AppCompatActivity {
 				final String ap = s.appPath;
 				final String lb = s.label;
 				final int sn = slotOf(s);
-				final boolean lk = s.locked;
+				final boolean lk = s.isLocked();
 				again0 = () -> {
 					pendingSlot = sn;
 					pendingLabel = lb;
@@ -1463,8 +1491,11 @@ public class MicroActivity extends AppCompatActivity {
 						rebuildGrid();
 					}
 				} else {
+					if (blockedByLock(s)) {
+						return;
+					}
 					emptyTabs++; // đóng game: ô trở về "Mở game", giữ nguyên số tab
-					closeSession(s);
+					userClose(s);
 				}
 			}
 
@@ -1941,6 +1972,7 @@ public class MicroActivity extends AppCompatActivity {
 			}
 		}
 		visible = true;
+		TaskCore.setForeground(true);
 		resetSleepTimer();
 		MidletThread.resumeApp();
 		uiHandler.postDelayed(this::autoShowKeypad, 600);
@@ -1949,6 +1981,9 @@ public class MicroActivity extends AppCompatActivity {
 	@Override
 	public void onPause() {
 		visible = false;
+		if (!floating) {
+			TaskCore.setForeground(false);
+		}
 		Che779Backup.saveAsync(this);
 		uiHandler.removeCallbacks(sleepRunnable);
 		hideSoftInput();
@@ -2484,7 +2519,7 @@ public class MicroActivity extends AppCompatActivity {
 					.setNeutralButton("Đóng tab này", (d, w) -> {
 						Session a = Session.active();
 						if (a != null && !blockedByLock(a)) {
-							closeSession(a);
+							userClose(a);
 						}
 					})
 					.setNegativeButton(android.R.string.cancel, null)
@@ -2598,7 +2633,7 @@ public class MicroActivity extends AppCompatActivity {
 		MenuItem lockItem = menu.findItem(R.id.action_lock_tab);
 		if (lockItem != null) {
 			Session cs = Session.active();
-			lockItem.setTitle(cs != null && cs.locked ? "Mở khóa tab" : "Khóa tab");
+			lockItem.setTitle(cs != null && cs.isLocked() ? "Mở khóa tab" : "Khóa tab");
 		}
 		if (cur() instanceof Canvas) {
 			menu.setGroupVisible(R.id.action_group_canvas, true);
@@ -2631,7 +2666,7 @@ public class MicroActivity extends AppCompatActivity {
 			}
 			names[i] = (t == act ? "● " : "○ ") + "Tab " + slotOf(t) + " — " + n + "  ·  "
 					+ RunningTasks.formatElapsed(Math.max(0, android.os.SystemClock.elapsedRealtime() - t.startedAt))
-					+ (t.locked ? "  🔒" : "");
+					+ (t.isLocked() ? "  🔒" : "");
 		}
 		showDlg(new DialogGate.Builder(dctx())
 				.setTitle(getString(R.string.action_tasks) + " (" + names.length + ")")
@@ -2645,15 +2680,12 @@ public class MicroActivity extends AppCompatActivity {
 				})
 				.setNeutralButton("Đóng tab đang chọn", (d, w) -> {
 					Session cur = Session.active();
-					if (cur != null && !cur.locked) {
-						closeSession(cur);
-					}
+					userClose(Session.active());
 				})
 				.setNegativeButton("Đóng tất cả", (d, w) -> {
-					for (Session t : new java.util.ArrayList<>(tabs)) {
-						if (!t.locked) {
-							closeSession(t);
-						}
+					com.che779.core.CommandBus.BulkResult br = TaskCore.BUS.closeAll();
+					if (br.skippedLocked > 0) {
+						Toast.makeText(MicroActivity.this, "Giữ lại " + br.skippedLocked + " tab đang khóa", Toast.LENGTH_SHORT).show();
 					}
 				}));
 	}

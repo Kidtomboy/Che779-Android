@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bộ màu và kích thước của thiết kế mới (giai đoạn 2 dùng). Tên bắt đầu bằng tk_ để không trùng bản cũ. -->
+<resources>
+    <color name="tk_bg">#14171A</color>
+    <color name="tk_card">#1B1F23</color>
+    <color name="tk_card2">#22272C</color>
+    <color name="tk_card3">#2A3036</color>
+    <color name="tk_line">#2D343B</color>
+    <color name="tk_text">#D8DDE2</color>
+    <color name="tk_dim">#8B949C</color>
+    <color name="tk_accent">#9CC5B5</color>
+    <color name="tk_accent_bg">#243630</color>
+    <color name="tk_on_accent">#10201B</color>
+    <color name="tk_sand">#D9C7A0</color>
+    <color name="tk_sand_bg">#3A3426</color>
+    <color name="tk_sky">#9DB7D5</color>
+    <color name="tk_sky_bg">#26313F</color>
+    <color name="tk_rose">#D49A9A</color>
+    <color name="tk_rose_bg">#3B2A2B</color>
+
+    <!-- màu trạng thái phiên -->
+    <color name="tk_state_running">#9CC5B5</color>
+    <color name="tk_state_background">#9DB7D5</color>
+    <color name="tk_state_sleeping">#8B949C</color>
+    <color name="tk_state_warning">#D9C7A0</color>
+    <color name="tk_state_error">#D49A9A</color>
+
+    <dimen name="tk_space_xs">4dp</dimen>
+    <dimen name="tk_space_s">8dp</dimen>
+    <dimen name="tk_space_m">12dp</dimen>
+    <dimen name="tk_space_l">16dp</dimen>
+    <dimen name="tk_space_xl">24dp</dimen>
+    <dimen name="tk_radius_s">10dp</dimen>
+    <dimen name="tk_radius_m">14dp</dimen>
+    <dimen name="tk_radius_l">18dp</dimen>
+    <dimen name="tk_radius_sheet">26dp</dimen>
+    <dimen name="tk_touch_min">44dp</dimen>
+    <dimen name="tk_game_rail">44dp</dimen>
+    <dimen name="tk_dock_height">62dp</dimen>
+    <dimen name="tk_text_title">22sp</dimen>
+    <dimen name="tk_text_body">14sp</dimen>
+    <dimen name="tk_text_small">12sp</dimen>
+    <dimen name="tk_text_label">11sp</dimen>
+</resources>

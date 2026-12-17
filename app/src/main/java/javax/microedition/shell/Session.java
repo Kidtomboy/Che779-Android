@@ -36,6 +36,7 @@ public final class Session {
 	public static void setTreo(int mode) {
 		treo = mode;
 		for (Session s : ALL.values()) {
+			TaskCore.STORE.transition(s.id, mode == 0 ? com.che779.core.SessionState.RUNNING : com.che779.core.SessionState.TREO);
 			javax.microedition.lcdui.Displayable d = s.current;
 			if (d instanceof javax.microedition.lcdui.Canvas) {
 				((javax.microedition.lcdui.Canvas) d).repaint();
@@ -64,8 +65,29 @@ public final class Session {
 	public volatile String appName;
 	/** Tên tab do người dùng đặt (null = hiện số tab). */
 	public volatile String label;
-	/** Game đã mở kết nối mạng: khoá sửa bộ nhớ. */
-	public volatile boolean usedNetwork;
+	/** Giá trị lúc phiên bị gỡ (kho đã xoá phiên, nhưng mã khôi phục tab vẫn cần biết). */
+	private volatile boolean removedLocked;
+	private volatile boolean removedOnline;
+
+	/** Tab đang khoá: không đóng nhầm. Nguồn sự thật nằm ở {@link TaskCore#STORE}. */
+	public boolean isLocked() {
+		com.che779.core.SessionInfo i = TaskCore.STORE.get(id);
+		return i != null ? i.locked : removedLocked;
+	}
+
+	public void setLocked(boolean v) {
+		TaskCore.STORE.setLocked(id, v);
+	}
+
+	/** Game đã mở kết nối mạng: khoá sửa bộ nhớ và tạm dừng. */
+	public boolean isOnline() {
+		com.che779.core.SessionInfo i = TaskCore.STORE.get(id);
+		return i != null ? i.online : removedOnline;
+	}
+
+	public void markOnline() {
+		TaskCore.STORE.setOnline(id, true);
+	}
 	/** True khi tab này tham gia đồng bộ phím (chế độ lưới). */
 	public volatile boolean sync;
 	/** Nhóm đồng bộ phím (0 = không đồng bộ; 1..6 = số nhóm, mỗi nhóm một màu). */
@@ -98,8 +120,6 @@ public final class Session {
 
 	/** Chạy khi tab này đã bị gỡ (dùng để mở lại: "khởi động lại tab"). */
 	volatile Runnable restartAfter;
-	/** Tab đang khóa: không đóng/khởi động lại nhầm. */
-	public volatile boolean locked;
 	/** Người dùng chủ động đóng/khởi động lại (khác với game tự thoát hoặc bị treo). */
 	public volatile boolean userClosing;
 	/** Lúc tab được tạo (để biết tab đã chạy ổn định chưa). */
@@ -218,6 +238,7 @@ public final class Session {
 	}
 
 	public static void clearAll() {
+		TaskCore.STORE.clear();
 		ALL.clear();
 		active = null;
 	}
@@ -231,6 +252,16 @@ public final class Session {
 	}
 
 	public void remove() {
+		com.che779.core.SessionInfo info = TaskCore.STORE.get(id);
+		if (info != null) {
+			removedLocked = info.locked;
+			removedOnline = info.online;
+			if (info.state != com.che779.core.SessionState.CLOSING) {
+				TaskCore.STORE.transition(id, com.che779.core.SessionState.CLOSING);
+			}
+			TaskCore.STORE.transition(id, com.che779.core.SessionState.CLOSED);
+			TaskCore.STORE.remove(id);
+		}
 		ALL.remove(id);
 		RunningTasks.publish(javax.microedition.util.ContextHolder.getAppContext());
 		if (active == this) {

@@ -216,7 +216,9 @@ public class MidletThread extends HandlerThread implements Handler.Callback {
 				try {
 					midlet = microLoader.loadMIDlet(this.mainClass);
 					state = PAUSED;
+					TaskCore.STORE.transition(session.id, com.che779.core.SessionState.RUNNING);
 				} catch (Throwable t) {
+					TaskCore.STORE.transition(session.id, com.che779.core.SessionState.ERROR);
 					throw new RuntimeException("Init midlet failed", t);
 				}
 				break;
