@@ -181,6 +181,17 @@ public class MicroActivity extends AppCompatActivity {
 	protected void onNewIntent(Intent intent) {
 		super.onNewIntent(intent);
 		setIntent(intent);
+		int openTab = intent.getIntExtra(RunningTasks.EXTRA_OPEN_TAB, 0);
+		if (openTab > 0 && binding != null) {
+			Session target = Session.get(openTab);
+			if (target != null && tabs.contains(target)) {
+				if (gridMode) {
+					focusGrid(target);
+				} else {
+					activate(target);
+				}
+			}
+		}
 		if (binding != null && intent.getData() != null) {
 			handleLaunchIntent(intent, true);
 		}
@@ -2368,23 +2379,30 @@ public class MicroActivity extends AppCompatActivity {
 		finishAndRemoveTask();
 	}
 
+	/** Hộp "Rời khỏi game": về menu (game chạy nền), đóng tab, hoặc thoát hết khi có nhiều tab. */
 	public void showExitConfirmation() {
-		if (tabs.size() > 1) {
-			new DialogGate.Builder(this)
-					.setTitle(R.string.CONFIRMATION_REQUIRED)
-					.setMessage("Thoát hẳn toàn bộ " + tabs.size() + " tab, hay chỉ đóng tab đang chọn?")
-					.setPositiveButton("Thoát hết", (d, w) -> exitAll())
-					.setNeutralButton("Đóng tab này", (d, w) -> {
-						Session a = Session.active();
-						if (a != null && !blockedByLock(a)) {
-							userClose(a);
+		final Session cur = Session.active();
+		final boolean many = tabs.size() > 1;
+		String[] items = many
+				? new String[]{"Về menu, game vẫn chạy", "Đóng tab đang chọn", "Thoát hết " + tabs.size() + " tab"}
+				: new String[]{"Về menu, game vẫn chạy", "Đóng game này"};
+		new DialogGate.Builder(this)
+				.setTitle("Rời khỏi game")
+				.setItems(items, (d, which) -> {
+					if (which == 0) {
+						RunningTasks.goHome(this);
+					} else if (which == 1) {
+						if (!many) {
+							showExitConfirmationSingle();
+						} else if (cur != null && !blockedByLock(cur)) {
+							userClose(cur);
 						}
-					})
-					.setNegativeButton(android.R.string.cancel, null)
-					.show();
-			return;
-		}
-		showExitConfirmationSingle();
+					} else {
+						exitAll();
+					}
+				})
+				.setNegativeButton(android.R.string.cancel, null)
+				.show();
 	}
 
 	public void showExitConfirmationSingle() {

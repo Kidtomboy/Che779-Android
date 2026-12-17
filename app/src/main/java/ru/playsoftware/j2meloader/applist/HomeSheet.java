@@ -15,8 +15,9 @@ import android.widget.TextView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 final class HomeSheet {
-	static final int BG = 0xFF202327, TEXT = 0xFFDDE1E5, DIM = 0xFF8A929A, ACCENT = 0xFF86B9AC, DANGER = 0xFFD69A9A,
-			LINE = 0xFF2A2E33;
+	/** Cùng giá trị với c779_tokens.xml (tk_card, tk_text, tk_dim, tk_accent, tk_rose, tk_line). */
+	static final int BG = 0xFF1B1F23, TEXT = 0xFFD8DDE2, DIM = 0xFF8B949C, ACCENT = 0xFF9CC5B5, DANGER = 0xFFD49A9A,
+			LINE = 0xFF2D343B;
 
 	private final Context ctx;
 	private final BottomSheetDialog dialog;

@@ -9,7 +9,7 @@
         android:id="@+id/icon"
         android:layout_width="72dp"
         android:layout_height="72dp"
-        android:background="@drawable/c779_tile"
+        android:background="@drawable/tk_tile"
         android:importantForAccessibility="no"
         android:padding="10dp"
         android:scaleType="fitCenter" />
@@ -22,7 +22,7 @@
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="2"
-        android:textColor="@color/c779_text"
+        android:textColor="@color/tk_text"
         android:textSize="12sp" />
 
     <TextView

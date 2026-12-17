@@ -26,46 +26,52 @@ final class TabBar extends LinearLayout {
 		void onTasks();
 	}
 
-	private static final int BG = 0xFF1E2125;
-	private static final int SELECTED = 0xFF26332F;
 
 	private final LinearLayout tabs;
 	private final HorizontalScrollView scroll;
 	private final Listener listener;
 	private final float density;
 	private final TextView chip;
+	private final int cBg, cSelected, cAccent, cDim, cButton, rail;
 
 	TabBar(Context context, Listener listener) {
 		super(context);
 		this.listener = listener;
 		density = context.getResources().getDisplayMetrics().density;
+		android.content.res.Resources res = context.getResources();
+		cBg = res.getColor(ru.playsoftware.j2meloader.R.color.tk_card);
+		cSelected = res.getColor(ru.playsoftware.j2meloader.R.color.tk_accent_bg);
+		cAccent = res.getColor(ru.playsoftware.j2meloader.R.color.tk_accent);
+		cDim = res.getColor(ru.playsoftware.j2meloader.R.color.tk_dim);
+		cButton = res.getColor(ru.playsoftware.j2meloader.R.color.tk_card2);
+		rail = res.getDimensionPixelSize(ru.playsoftware.j2meloader.R.dimen.tk_game_rail);
 		setOrientation(HORIZONTAL);
-		setBackgroundColor(BG);
+		setBackgroundColor(cBg);
 		setGravity(Gravity.CENTER_VERTICAL);
 		scroll = new HorizontalScrollView(context);
 		scroll.setHorizontalScrollBarEnabled(false);
 		tabs = new LinearLayout(context);
 		tabs.setOrientation(HORIZONTAL);
 		scroll.addView(tabs);
-		addView(scroll, new LayoutParams(0, dp(36), 1f));
+		addView(scroll, new LayoutParams(0, rail, 1f));
 		TextView home = new TextView(context);
 		home.setGravity(Gravity.CENTER);
 		home.setText("\u2302 Menu");
 		home.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-		home.setTextColor(0xFF86B9AC);
-		home.setBackgroundColor(0xFF23272B);
+		home.setTextColor(cAccent);
+		home.setBackgroundColor(cButton);
 		home.setPadding(dp(10), 0, dp(10), 0);
 		home.setContentDescription("Về menu, game vẫn chạy");
 		home.setOnClickListener(v -> RunningTasks.goHome(getContext()));
-		addView(home, 0, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
+		addView(home, 0, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, rail));
 		chip = new TextView(context);
 		chip.setGravity(Gravity.CENTER);
 		chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-		chip.setTextColor(0xFF86B9AC);
-		chip.setBackgroundColor(0xFF23272B);
+		chip.setTextColor(cAccent);
+		chip.setBackgroundColor(cButton);
 		chip.setPadding(dp(10), 0, dp(10), 0);
 		chip.setOnClickListener(v -> listener.onTasks());
-		addView(chip, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
+		addView(chip, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, rail));
 	}
 
 	private int dp(int v) {
@@ -89,21 +95,21 @@ final class TabBar extends LinearLayout {
 			});
 			t.setGravity(Gravity.CENTER);
 			t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-			t.setTextColor(s == active ? 0xFF86B9AC : 0xFF8A929A);
-			int base = s == active ? SELECTED : 0x00000000;
+			t.setTextColor(s == active ? cAccent : cDim);
+			int base = s == active ? cSelected : 0x00000000;
 			if (s.sync && s.syncGroup > 0 && s.syncGroup < Session.GROUP_COLORS.length) {
 				// dải màu nhóm đồng bộ ở cạnh dưới của tab
 				android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(
 						new android.graphics.drawable.Drawable[]{
 								new android.graphics.drawable.ColorDrawable(base),
 								new android.graphics.drawable.ColorDrawable(Session.GROUP_COLORS[s.syncGroup])});
-				ld.setLayerInset(1, 0, dp(31), 0, 0);
+				ld.setLayerInset(1, 0, rail - dp(5), 0, 0);
 				t.setBackground(ld);
 			} else {
 				t.setBackgroundColor(base);
 			}
 			t.setOnClickListener((View v) -> listener.onSelect(s));
-			tabs.addView(t, new LayoutParams(s.label != null && !s.label.isEmpty() ? dp(88) : dp(44), dp(36)));
+			tabs.addView(t, new LayoutParams(s.label != null && !s.label.isEmpty() ? dp(88) : dp(44), rail));
 		}
 		int idx = order.indexOf(active);
 		if (idx >= 0) {

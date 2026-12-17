@@ -257,7 +257,8 @@ public class AppsListFragment extends Fragment {
 		}
 		android.widget.ImageView wall = requireActivity().findViewById(R.id.main_background);
 		if (wall != null && wall.getDrawable() != null) {
-			binding.homeRoot.setBackgroundColor(0xCC16181B);
+			binding.homeRoot.setBackgroundColor(androidx.core.graphics.ColorUtils.setAlphaComponent(
+					getResources().getColor(R.color.tk_bg), 0xCC));
 		}
 		binding.homeGrid.setAdapter(adapter);
 		binding.homeGrid.setEmptyView(binding.homeEmpty);
@@ -269,16 +270,74 @@ public class AppsListFragment extends Fragment {
 			showGameSheet(adapter.getItem(position), position);
 			return true;
 		});
-		binding.chipSort.setOnClickListener(v -> showSortDialog());
-		binding.chipRunning.setOnClickListener(v -> showRunningSheet());
-		binding.chipTask.setOnClickListener(v -> returnToGame());
-		binding.homeResumeBack.setOnClickListener(v -> returnToGame());
-		binding.navAdd.setOnClickListener(v -> showAddSheet());
+		binding.btnSort.setOnClickListener(v -> showSortDialog());
+		binding.btnAdd.setOnClickListener(v -> showAddSheet());
+		binding.btnCloseAll.setOnClickListener(v -> closeAllSessions());
+		binding.navLibrary.setOnClickListener(v -> showPage(PAGE_LIBRARY));
+		binding.navSessions.setOnClickListener(v -> showPage(PAGE_SESSIONS));
+		binding.navTools.setOnClickListener(v -> showPage(PAGE_TOOLS));
 		binding.navMore.setOnClickListener(v -> startActivity(new Intent(requireActivity(), SettingsActivity.class)));
-		binding.navHome.setBackgroundResource(R.drawable.c779_nav_on);
-		binding.navHome.setTextColor(getResources().getColor(R.color.c779_accent));
+		buildTools();
+		lastSig = null;
+		showPage(page);
 		updateSortChip();
 		refreshTasks();
+	}
+
+	private static final int PAGE_LIBRARY = 0;
+	private static final int PAGE_SESSIONS = 1;
+	private static final int PAGE_TOOLS = 2;
+	private int page = PAGE_LIBRARY;
+	private String lastSig;
+
+	private void showPage(int p) {
+		page = p;
+		if (binding == null) {
+			return;
+		}
+		binding.pageLibrary.setVisibility(p == PAGE_LIBRARY ? View.VISIBLE : View.GONE);
+		binding.pageSessions.setVisibility(p == PAGE_SESSIONS ? View.VISIBLE : View.GONE);
+		binding.pageTools.setVisibility(p == PAGE_TOOLS ? View.VISIBLE : View.GONE);
+		styleNav(binding.navLibrary, p == PAGE_LIBRARY);
+		styleNav(binding.navSessions, p == PAGE_SESSIONS);
+		styleNav(binding.navTools, p == PAGE_TOOLS);
+		styleNav(binding.navMore, false);
+	}
+
+	private void styleNav(TextView v, boolean on) {
+		v.setBackgroundResource(on ? R.drawable.tk_dock_on : android.R.color.transparent);
+		v.setTextColor(getResources().getColor(on ? R.color.tk_accent : R.color.tk_dim));
+	}
+
+	private void buildTools() {
+		final Context ctx = requireContext();
+		final FragmentActivity activity = requireActivity();
+		binding.toolsBox.removeAllViews();
+		binding.toolsBox.addView(SessionRows.toolRow(ctx, "⇄", "Proxy", "Quản lý proxy, mỗi tab một đường mạng",
+				() -> startActivity(new Intent(activity, javax.microedition.shell.ProxyManagerActivity.class))));
+		binding.toolsBox.addView(SessionRows.toolRow(ctx, "⚙", "Hồ sơ cấu hình", "Cấu hình đã lưu, dùng lại cho game khác",
+				() -> startActivity(new Intent(activity, ProfilesActivity.class))));
+		binding.toolsBox.addView(SessionRows.toolRow(ctx, "▤", "Nhập từ file ZIP", "Thêm nhiều game một lần",
+				() -> zipLauncher.launch(new String[]{"application/zip", "application/x-zip-compressed",
+						"application/octet-stream"})));
+		binding.toolsBox.addView(SessionRows.toolRow(ctx, "?", "Hướng dẫn", "Cách dùng nhiều tab, phím và cửa sổ nổi",
+				() -> startActivity(new Intent(activity, ru.playsoftware.j2meloader.GuideActivity.class))));
+		binding.toolsBox.addView(SessionRows.toolRow(ctx, "✎", "Lưu nhật ký", "Ghi nhật ký lỗi ra file để gửi cho người hỗ trợ",
+				() -> {
+					try {
+						LogUtils.writeLog();
+						Toast.makeText(activity, R.string.log_saved, Toast.LENGTH_SHORT).show();
+					} catch (IOException e) {
+						Toast.makeText(activity, R.string.error, Toast.LENGTH_SHORT).show();
+					}
+				}));
+		binding.toolsBox.addView(SessionRows.toolRow(ctx, "ⓘ", "Giới thiệu", "Phiên bản và thông tin ứng dụng",
+				() -> new AboutDialogFragment().show(getChildFragmentManager(), "about")));
+		binding.toolsBox.addView(SessionRows.toolRow(ctx, "⏻", "Thoát hẳn", "Đóng mọi game đang chạy và thoát ứng dụng",
+				() -> {
+					javax.microedition.shell.BubbleService.quitGames(activity.getApplicationContext());
+					activity.finish();
+				}));
 	}
 
 	private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -309,21 +368,72 @@ public class AppsListFragment extends Fragment {
 		if (binding == null || getContext() == null) {
 			return;
 		}
-		lastTasks = javax.microedition.shell.RunningTasks.read(requireContext().getApplicationContext());
+		final Context ctx = requireContext();
+		lastTasks = javax.microedition.shell.RunningTasks.read(ctx.getApplicationContext());
 		int n = lastTasks.size();
-		binding.chipTask.setText("⧉ Tác vụ" + (n > 0 ? " · " + n : ""));
-		binding.chipTask.setBackgroundResource(n > 0 ? R.drawable.c779_chip_on : R.drawable.c779_chip);
-		binding.chipTask.setTextColor(getResources().getColor(n > 0 ? R.color.c779_accent : R.color.c779_text));
-		binding.chipRunning.setText("▶ Đang chạy");
-		int games = adapter.getCount();
-		binding.homeSubtitle.setText(games + " game" + (n > 0 ? " · " + n + " đang giữ tác vụ" : ""));
-		if (n > 0) {
-			javax.microedition.shell.RunningTasks.Task t = lastTasks.get(lastTasks.size() - 1);
-			binding.homeResumeText.setText(t.name + (n > 1 ? " và " + (n - 1) + " tác vụ khác" : "") + " đang chạy ngầm");
-			binding.homeResume.setVisibility(View.VISIBLE);
-		} else {
-			binding.homeResume.setVisibility(View.GONE);
+		binding.homeSubtitle.setText(adapter.getCount() + " game" + (n > 0 ? " · " + n + " đang chạy" : ""));
+		binding.sessionsSummary.setText(n == 0 ? "Không có phiên nào" : n + " phiên đang giữ");
+		binding.sessionsEmpty.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+		binding.btnCloseAll.setVisibility(n == 0 ? View.GONE : View.VISIBLE);
+		binding.shelfWrap.setVisibility(n == 0 ? View.GONE : View.VISIBLE);
+		StringBuilder sig = new StringBuilder();
+		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
+			sig.append(t.id).append('|').append(t.name).append('|').append(t.state).append('|').append(t.locked)
+					.append('|').append(t.online).append('|').append(t.elapsedMs() / 60000).append(';');
 		}
+		String now = sig.toString();
+		if (now.equals(lastSig)) {
+			return;
+		}
+		lastSig = now;
+		binding.shelfBox.removeAllViews();
+		binding.sessionsBox.removeAllViews();
+		for (final javax.microedition.shell.RunningTasks.Task t : lastTasks) {
+			binding.shelfBox.addView(SessionRows.shelfCard(ctx, t, () -> openTask(t)));
+			binding.sessionsBox.addView(SessionRows.sessionRow(ctx, t, () -> openTask(t), () -> closeTask(t)));
+		}
+	}
+
+	private void openTask(javax.microedition.shell.RunningTasks.Task t) {
+		javax.microedition.shell.RunningTasks.openTab(requireContext().getApplicationContext(), t.id);
+	}
+
+	private void closeTask(javax.microedition.shell.RunningTasks.Task t) {
+		if (t.locked) {
+			Toast.makeText(requireContext(), "Tab đã khoá, mở khoá trong game trước khi đóng", Toast.LENGTH_SHORT).show();
+			return;
+		}
+		javax.microedition.shell.RunningTasks.requestClose(requireContext().getApplicationContext(), t.id);
+		uiHandler.postDelayed(this::refreshTasks, 3000);
+	}
+
+	private void closeAllSessions() {
+		final java.util.ArrayList<javax.microedition.shell.RunningTasks.Task> todo = new java.util.ArrayList<>();
+		int locked = 0;
+		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
+			if (t.locked) {
+				locked++;
+			} else {
+				todo.add(t);
+			}
+		}
+		if (todo.isEmpty()) {
+			Toast.makeText(requireContext(), "Các phiên đều đang khoá", Toast.LENGTH_SHORT).show();
+			return;
+		}
+		String msg = "Đóng " + todo.size() + " phiên" + (locked > 0 ? ", giữ lại " + locked + " phiên đang khoá" : "") + "?";
+		new AlertDialog.Builder(requireActivity())
+				.setTitle("Đóng hết")
+				.setMessage(msg)
+				.setPositiveButton(android.R.string.ok, (d, w) -> {
+					Context app = requireContext().getApplicationContext();
+					for (javax.microedition.shell.RunningTasks.Task t : todo) {
+						javax.microedition.shell.RunningTasks.requestClose(app, t.id);
+					}
+					uiHandler.postDelayed(this::refreshTasks, 3000);
+				})
+				.setNegativeButton(android.R.string.cancel, null)
+				.show();
 	}
 
 	/** Đưa màn hình game đang chạy lên trước (không mở thêm game). */
@@ -343,32 +453,6 @@ public class AppsListFragment extends Fragment {
 		} catch (Exception e) {
 			Toast.makeText(requireContext(), "Không mở lại được, hãy mở game từ danh sách", Toast.LENGTH_SHORT).show();
 		}
-	}
-
-	private void showRunningSheet() {
-		refreshTasks();
-		HomeSheet sheet = new HomeSheet(requireContext(), "Tác vụ đang chạy",
-				"Thoát màn hình game không tắt game. Đóng ở đây khi muốn dừng hẳn.");
-		if (lastTasks.isEmpty()) {
-			sheet.note("Hiện không có tác vụ nào.");
-		}
-		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
-			final int id = t.id;
-			sheet.itemWithButton(t.name.isEmpty() ? "Tab " + id : t.name,
-					"Đang giữ " + javax.microedition.shell.RunningTasks.formatElapsed(t.elapsedMs()), "Đóng",
-					() -> {
-						javax.microedition.shell.RunningTasks.requestClose(requireContext().getApplicationContext(), id);
-						uiHandler.postDelayed(this::refreshTasks, 3000);
-					});
-		}
-		if (!lastTasks.isEmpty()) {
-			sheet.item("✕", "Đóng tất cả", HomeSheet.DANGER, () -> {
-				javax.microedition.shell.RunningTasks.requestClose(requireContext().getApplicationContext(), 0);
-				uiHandler.postDelayed(this::refreshTasks, 3000);
-			});
-			sheet.item("↩", "Quay lại game", HomeSheet.TEXT, this::returnToGame);
-		}
-		sheet.show();
 	}
 
 	private void showAddSheet() {
@@ -441,7 +525,7 @@ public class AppsListFragment extends Fragment {
 		int v = appRepository.getSort();
 		String[] names = getResources().getStringArray(R.array.pref_app_sort_entries);
 		int idx = v & 0x7FFFFFFF;
-		binding.chipSort.setText("⇅ " + (idx < names.length ? names[idx] : "") + (v >= 0 ? " ↓" : " ↑"));
+		binding.btnSort.setContentDescription("Sắp xếp: " + (idx < names.length ? names[idx] : "") + (v >= 0 ? ", giảm dần" : ", tăng dần"));
 	}
 
 	private void alertDbError(Throwable throwable) {

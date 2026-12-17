@@ -3,63 +3,99 @@
     android:id="@+id/home_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/c779_bg">
+    android:background="@color/tk_bg">
 
+    <!-- Trang Thư viện -->
     <LinearLayout
+        android:id="@+id/page_library"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:paddingBottom="88dp">
 
-        <TextView
-            android:id="@+id/home_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="14dp"
-            android:text="Che779"
-            android:textColor="@color/c779_text"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/home_subtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/c779_dim"
-            android:textSize="13sp" />
-
-        <HorizontalScrollView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:scrollbars="none">
+            android:layout_marginStart="@dimen/tk_space_xl"
+            android:layout_marginTop="@dimen/tk_space_l"
+            android:layout_marginEnd="@dimen/tk_space_l"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/home_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Thư viện"
+                    android:textColor="@color/tk_text"
+                    android:textSize="@dimen/tk_text_title"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/home_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/tk_dim"
+                    android:textSize="@dimen/tk_text_small" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_sort"
+                style="@style/TkIconButton"
+                android:contentDescription="Sắp xếp"
+                android:text="⇅" />
+
+            <TextView
+                android:id="@+id/btn_add"
+                style="@style/TkIconButton"
+                android:background="@drawable/tk_btn_accent"
+                android:contentDescription="Thêm game"
+                android:text="＋"
+                android:textColor="@color/tk_on_accent"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Kệ phiên đang chạy: chỉ hiện khi có phiên -->
+        <LinearLayout
+            android:id="@+id/shelf_wrap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/shelf_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp">
+                android:layout_marginStart="@dimen/tk_space_xl"
+                android:layout_marginTop="@dimen/tk_space_l"
+                android:text="ĐANG CHẠY"
+                android:textColor="@color/tk_dim"
+                android:textSize="@dimen/tk_text_label"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/chip_task"
-                    style="@style/C779Chip"
-                    android:text="Tác vụ" />
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/tk_space_s"
+                android:scrollbars="none">
 
-                <TextView
-                    android:id="@+id/chip_running"
-                    style="@style/C779Chip"
-                    android:text="Đang chạy" />
-
-                <TextView
-                    android:id="@+id/chip_sort"
-                    style="@style/C779Chip"
-                    android:text="Sắp xếp" />
-            </LinearLayout>
-        </HorizontalScrollView>
+                <LinearLayout
+                    android:id="@+id/shelf_box"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/tk_space_xl"
+                    android:paddingEnd="@dimen/tk_space_l" />
+            </HorizontalScrollView>
+        </LinearLayout>
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -74,10 +110,10 @@
                 android:horizontalSpacing="10dp"
                 android:listSelector="@android:color/transparent"
                 android:numColumns="3"
-                android:paddingStart="20dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="20dp"
-                android:paddingBottom="16dp"
+                android:paddingStart="@dimen/tk_space_xl"
+                android:paddingTop="@dimen/tk_space_l"
+                android:paddingEnd="@dimen/tk_space_xl"
+                android:paddingBottom="@dimen/tk_space_l"
                 android:scrollbars="none"
                 android:verticalSpacing="16dp" />
 
@@ -87,67 +123,163 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:gravity="center"
-                android:padding="24dp"
-                android:text="Chưa có game. Bấm Thêm bên dưới để chọn file .jar hoặc .jad."
-                android:textColor="@color/c779_dim"
+                android:padding="@dimen/tk_space_xl"
+                android:text="Thư viện còn trống.\nBấm ＋ ở góc trên để chọn file .jar hoặc .jad."
+                android:textColor="@color/tk_dim"
                 android:textSize="15sp" />
         </FrameLayout>
     </LinearLayout>
 
+    <!-- Trang Phiên -->
     <LinearLayout
-        android:id="@+id/home_resume"
+        android:id="@+id/page_sessions"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="88dp"
-        android:background="@drawable/c779_chip_on"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="88dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/tk_space_xl"
+            android:layout_marginTop="@dimen/tk_space_l"
+            android:layout_marginEnd="@dimen/tk_space_l"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Phiên"
+                    android:textColor="@color/tk_text"
+                    android:textSize="@dimen/tk_text_title"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/sessions_summary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/tk_dim"
+                    android:textSize="@dimen/tk_text_small" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_close_all"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/tk_touch_min"
+                android:background="@drawable/tk_btn_danger"
+                android:gravity="center"
+                android:paddingStart="@dimen/tk_space_l"
+                android:paddingEnd="@dimen/tk_space_l"
+                android:text="Đóng hết"
+                android:textColor="@color/tk_rose"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/sessions_box"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/tk_space_l" />
+            </ScrollView>
+
+            <TextView
+                android:id="@+id/sessions_empty"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="@dimen/tk_space_xl"
+                android:text="Chưa có game nào đang chạy.\nMở một game từ Thư viện, rồi về menu: game vẫn chạy và hiện ở đây."
+                android:textColor="@color/tk_dim"
+                android:textSize="15sp" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Trang Công cụ -->
+    <LinearLayout
+        android:id="@+id/page_tools"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingBottom="88dp"
         android:visibility="gone">
 
         <TextView
-            android:id="@+id/home_resume_text"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="@color/c779_text"
-            android:textSize="13sp" />
+            android:layout_marginStart="@dimen/tk_space_xl"
+            android:layout_marginTop="@dimen/tk_space_l"
+            android:text="Công cụ"
+            android:textColor="@color/tk_text"
+            android:textSize="@dimen/tk_text_title"
+            android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/home_resume_back"
-            style="@style/C779Chip"
-            android:layout_marginEnd="0dp"
-            android:text="Quay lại" />
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/tools_box"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/tk_space_l" />
+        </ScrollView>
     </LinearLayout>
 
+    <!-- Dock 4 mục -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="@dimen/tk_dock_height"
         android:layout_gravity="bottom"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/c779_nav"
+        android:layout_marginStart="@dimen/tk_space_l"
+        android:layout_marginEnd="@dimen/tk_space_l"
+        android:layout_marginBottom="@dimen/tk_space_l"
+        android:background="@drawable/tk_dock"
         android:gravity="center"
         android:orientation="horizontal"
-        android:weightSum="3">
+        android:weightSum="4">
 
         <TextView
-            android:id="@+id/nav_home"
-            style="@style/C779Nav"
-            android:text="⌂\nTrang chủ" />
+            android:id="@+id/nav_library"
+            style="@style/TkDock"
+            android:text="⌂\nThư viện" />
 
         <TextView
-            android:id="@+id/nav_add"
-            style="@style/C779Nav"
-            android:text="＋\nThêm" />
+            android:id="@+id/nav_sessions"
+            style="@style/TkDock"
+            android:text="▤\nPhiên" />
+
+        <TextView
+            android:id="@+id/nav_tools"
+            style="@style/TkDock"
+            android:text="✦\nCông cụ" />
 
         <TextView
             android:id="@+id/nav_more"
-            style="@style/C779Nav"
+            style="@style/TkDock"
             android:text="⋯\nKhác" />
     </LinearLayout>
 </FrameLayout>

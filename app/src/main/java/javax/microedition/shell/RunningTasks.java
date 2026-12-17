@@ -44,6 +44,19 @@ public final class RunningTasks {
 	}
 
 	/** Gọi từ tiến trình :midlet mỗi khi danh sách tab thay đổi. */
+	public static final String EXTRA_OPEN_TAB = "che779_open_tab";
+
+	/** Mở lại màn hình game và chọn đúng tab. Tiến trình game phải còn sống. */
+	public static void openTab(Context c, int id) {
+		try {
+			Intent i = new Intent(c, MicroActivity.class);
+			i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+			i.putExtra(EXTRA_OPEN_TAB, id);
+			c.startActivity(i);
+		} catch (Exception ignored) {
+		}
+	}
+
 	public static synchronized void publish(Context c) {
 		if (c == null) {
 			return;
