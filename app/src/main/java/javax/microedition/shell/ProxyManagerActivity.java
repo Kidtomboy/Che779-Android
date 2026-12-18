@@ -94,7 +94,19 @@ public class ProxyManagerActivity extends Activity {
 		return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
 	}
 
-	private static final int BLUE = 0xFF5FA394;
+	private static final int BLUE = 0xFF9CC5B5;
+	private static final int ON_ACCENT = 0xFF10201B;
+	private static final int CARD = 0xFF1B1F23;
+	private static final int CARD2 = 0xFF22272C;
+	private static final int ACCENT_BG = 0xFF243630;
+	private static final int TEXT = 0xFFD8DDE2;
+	private static final int DIM = 0xFF8B949C;
+	private static final int ROSE = 0xFFD49A9A;
+	private static final int ROSE_BG = 0xFF3B2A2B;
+	private static final int SAND = 0xFFD9C7A0;
+	private static final int SKY = 0xFF9DB7D5;
+	private static final int SKY_BG = 0xFF26313F;
+	private static final int SAND_BG = 0xFF3A3426;
 
 	private GradientDrawable pill(int color, int radiusDp) {
 		GradientDrawable g = new GradientDrawable();
@@ -121,7 +133,7 @@ public class ProxyManagerActivity extends Activity {
 	}
 
 	private TextView button(String text, View.OnClickListener l) {
-		return button(text, 0x22888888, 0xFF555555, l);
+		return button(text, CARD2, TEXT, l);
 	}
 
 	private LinearLayout row() {
@@ -131,13 +143,18 @@ public class ProxyManagerActivity extends Activity {
 	}
 
 	private static int badgeColor(int type) {
-		return type == NetConfig.HTTP ? 0xFF5FA394 : type == NetConfig.SOCKS4 ? 0xFFC9A66B : 0xFF8E9BC4;
+		return type == NetConfig.HTTP ? SKY_BG : type == NetConfig.SOCKS4 ? ROSE_BG : ACCENT_BG;
+	}
+
+	private static int badgeText(int type) {
+		return type == NetConfig.HTTP ? SKY : type == NetConfig.SOCKS4 ? ROSE : BLUE;
 	}
 
 	private void buildUi() {
 		LinearLayout root = new LinearLayout(this);
 		root.setOrientation(LinearLayout.VERTICAL);
-		root.setPadding(dp(10), dp(10), dp(10), dp(6));
+		root.setPadding(dp(14), dp(10), dp(14), dp(10));
+		root.setBackgroundColor(0xFF14171A);
 
 		LinearLayout r1 = row();
 		chips = new TextView[FILTERS.length];
@@ -152,8 +169,8 @@ public class ProxyManagerActivity extends Activity {
 		root.addView(r1);
 
 		LinearLayout r2 = row();
-		r2.addView(button("Nhập", BLUE, 0xFFFFFFFF, v -> showImport()));
-		r2.addView(button("Kiểm tra", 0xFF6FB08A, 0xFFFFFFFF, v -> startTest()));
+		r2.addView(button("Nhập", BLUE, ON_ACCENT, v -> showImport()));
+		r2.addView(button("Kiểm tra", ACCENT_BG, BLUE, v -> startTest()));
 		r2.addView(button("Dừng", v -> stopTest()));
 		modeBtn = button("Kiểu: " + MODES[0], v -> {
 			mode = (mode + 1) % MODES.length;
@@ -176,13 +193,14 @@ public class ProxyManagerActivity extends Activity {
 		root.addView(r3);
 
 		LinearLayout r4 = row();
-		r4.addView(button("Xóa đã chọn", 0x33C48A8A, 0xFFB07878, v -> deleteSelected()));
-		r4.addView(button("Xóa chết", 0x33C48A8A, 0xFFB07878, v -> deleteDead()));
-		r4.addView(button("Xóa đang lọc", 0x33C48A8A, 0xFFB07878, v -> deleteShown()));
+		r4.addView(button("Xóa đã chọn", ROSE_BG, ROSE, v -> deleteSelected()));
+		r4.addView(button("Xóa chết", ROSE_BG, ROSE, v -> deleteDead()));
+		r4.addView(button("Xóa đang lọc", ROSE_BG, ROSE, v -> deleteShown()));
 		root.addView(r4);
 
 		status = new TextView(this);
 		status.setTextSize(13);
+		status.setTextColor(DIM);
 		status.setPadding(dp(4), dp(6), 0, dp(6));
 		root.addView(status);
 
@@ -219,14 +237,16 @@ public class ProxyManagerActivity extends Activity {
 					cb = new CheckBox(ProxyManagerActivity.this);
 					cb.setFocusable(false);
 					cb.setClickable(false);
+					androidx.core.widget.CompoundButtonCompat.setButtonTintList(cb,
+							android.content.res.ColorStateList.valueOf(BLUE));
 					badge = new TextView(ProxyManagerActivity.this);
 					badge.setTextSize(11);
-					badge.setTextColor(0xFFFFFFFF);
 					badge.setGravity(Gravity.CENTER);
 					badge.setPadding(dp(6), dp(2), dp(6), dp(2));
 					label = new TextView(ProxyManagerActivity.this);
 					label.setSingleLine(true);
 					label.setTextSize(15);
+					label.setTextColor(TEXT);
 					label.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
 					st = new TextView(ProxyManagerActivity.this);
 					st.setTextSize(13);
@@ -249,19 +269,20 @@ public class ProxyManagerActivity extends Activity {
 				String k = c.serialize();
 				boolean on = sel.contains(k);
 				cb.setChecked(on);
-				l.setBackground(pill(on ? 0x223F7FD8 : (i % 2 == 0 ? 0x0F888888 : 0x00000000), 10));
+				l.setBackground(pill(on ? ACCENT_BG : 0x00000000, 10));
 				badge.setText(NetConfig.scheme(c.type).toUpperCase());
-				badge.setBackground(pill(badgeColor(c.type), 6));
+				badge.setBackground(pill(badgeColor(c.type), 8));
+				badge.setTextColor(badgeText(c.type));
 				label.setText(c.host + ":" + c.port + (c.user != null && !c.user.isEmpty() ? "  (" + c.user + ")" : ""));
 				Result r = res.get(k);
 				if (r == null) {
 					st.setText("");
 				} else if (r.ms >= 0) {
 					st.setText("✓ " + r.ms + " ms");
-					st.setTextColor(r.ms < 600 ? 0xFF6FB08A : 0xFFC9A66B);
+					st.setTextColor(r.ms < 600 ? BLUE : SAND);
 				} else {
 					st.setText("✗ chết");
-					st.setTextColor(0xFFC48A8A);
+					st.setTextColor(ROSE);
 				}
 				return l;
 			}
@@ -274,6 +295,8 @@ public class ProxyManagerActivity extends Activity {
 			}
 			refresh();
 		});
+		lv.setBackground(pill(CARD, 18));
+		lv.setPadding(dp(4), dp(6), dp(4), dp(6));
 		root.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 		setContentView(root);
 	}
@@ -308,8 +331,8 @@ public class ProxyManagerActivity extends Activity {
 		}
 		for (int i = 0; i < chips.length; i++) {
 			chips[i].setText(FILTERS[i] + " (" + cnt[i] + ")");
-			chips[i].setBackground(pill(i == filter ? BLUE : 0x22888888, 18));
-			chips[i].setTextColor(i == filter ? 0xFFFFFFFF : 0xFF555555);
+			chips[i].setBackground(pill(i == filter ? ACCENT_BG : CARD2, 18));
+			chips[i].setTextColor(i == filter ? BLUE : DIM);
 		}
 		refresh();
 	}

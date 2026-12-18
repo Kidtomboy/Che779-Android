@@ -2945,24 +2945,12 @@ public class MicroActivity extends AppCompatActivity {
 		if (DialogGate.busy()) {
 			return;
 		}
-		final int[] vals = {25, 50, 75, 100, 150, 200, 300};
 		final android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
-		int cur = sp.getInt("game_speed_pct", 100);
-		String[] names = new String[vals.length];
-		int sel = 3;
-		for (int i = 0; i < vals.length; i++) {
-			names[i] = vals[i] + "%" + (vals[i] == 100 ? " (bình thường)" : "");
-			if (vals[i] == cur) {
-				sel = i;
-			}
-		}
-		showDlg(new DialogGate.Builder(dctx()).setTitle("Tốc độ giả lập")
-				.setSingleChoiceItems(names, sel, (d, w) -> {
-					MidletClock.setSpeedPercent(vals[w]);
-					sp.edit().putInt("game_speed_pct", vals[w]).apply();
-					d.dismiss();
-				})
-				.setNegativeButton(android.R.string.cancel, null));
+		Session a = Session.active();
+		new SpeedSheet(dctx()).show(sp.getInt("game_speed_pct", 100), a != null && a.isOnline(), floating, pct -> {
+			MidletClock.setSpeedPercent(pct);
+			sp.edit().putInt("game_speed_pct", pct).apply();
+		});
 	}
 
 	@Override
