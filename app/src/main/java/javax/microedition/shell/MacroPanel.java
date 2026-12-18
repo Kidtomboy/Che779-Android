@@ -43,9 +43,9 @@ final class MacroPanel extends LinearLayout {
 		final float dp = c.getResources().getDisplayMetrics().density;
 		setOrientation(VERTICAL);
 		GradientDrawable bg = new GradientDrawable();
-		bg.setColor(0xEE14181F);
+		bg.setColor(0xEE14171A);
 		bg.setCornerRadius(10 * dp);
-		bg.setStroke((int) dp, 0xFF3A4252);
+		bg.setStroke((int) dp, 0xFF2D343B);
 		setBackground(bg);
 		int p = (int) (6 * dp);
 		setPadding(p, p, p, p);
@@ -82,7 +82,7 @@ final class MacroPanel extends LinearLayout {
 		addView(row);
 		status = new TextView(c);
 		status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-		status.setTextColor(0xFF8A929A);
+		status.setTextColor(0xFF8B949C);
 		status.setPadding(p, p / 2, p, 0);
 		addView(status);
 		refresh();
@@ -92,11 +92,11 @@ final class MacroPanel extends LinearLayout {
 		TextView t = new TextView(c);
 		t.setText(text);
 		t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-		t.setTextColor(0xFFFFFFFF);
+		t.setTextColor(0xFFD8DDE2);
 		t.setGravity(Gravity.CENTER);
 		t.setPadding((int) (9 * dp), (int) (6 * dp), (int) (9 * dp), (int) (6 * dp));
 		GradientDrawable g = new GradientDrawable();
-		g.setColor(0xFF2A3140);
+		g.setColor(0xFF22272C);
 		g.setCornerRadius(6 * dp);
 		t.setBackground(g);
 		LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);

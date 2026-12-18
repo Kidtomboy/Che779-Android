@@ -1,9 +1,15 @@
 package javax.microedition.shell;
 
 import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.view.Window;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -14,12 +20,102 @@ import androidx.appcompat.app.AlertDialog;
 
 import java.util.List;
 
-/** Hộp thoại tìm và sửa số trong game (chỉ dùng khi game chưa kết nối mạng). */
+/** Bảng tìm và sửa số trong game (chỉ dùng khi game chưa kết nối mạng). */
 final class MemoryEditorDialog {
+	private static final int CARD = 0xFF1B1F23, CARD2 = 0xFF22272C, LINE = 0xFF2D343B, TEXT = 0xFFD8DDE2,
+			DIM = 0xFF8B949C, ACCENT = 0xFF9CC5B5, ON_ACCENT = 0xFF10201B, ROSE = 0xFFD49A9A, ROSE_BG = 0xFF3B2A2B,
+			SKY = 0xFF9DB7D5, SKY_BG = 0xFF26313F;
+
 	private static MemoryScanner scanner;
 	private static int scannerSession = -1;
 
 	private MemoryEditorDialog() {
+	}
+
+	private static int dp(Activity a, int v) {
+		return (int) (v * a.getResources().getDisplayMetrics().density + 0.5f);
+	}
+
+	private static GradientDrawable shape(Activity a, int color, int radiusDp, int stroke) {
+		GradientDrawable g = new GradientDrawable();
+		g.setColor(color);
+		g.setCornerRadius(dp(a, radiusDp));
+		if (stroke != 0) {
+			g.setStroke(dp(a, 1), stroke);
+		}
+		return g;
+	}
+
+	private static TextView text(Activity a, String t, int sp, int color, boolean bold) {
+		TextView v = new TextView(a);
+		v.setText(t);
+		v.setTextSize(sp);
+		v.setTextColor(color);
+		if (bold) {
+			v.setTypeface(v.getTypeface(), android.graphics.Typeface.BOLD);
+		}
+		return v;
+	}
+
+	private static TextView button(Activity a, String label, boolean primary) {
+		TextView b = text(a, label, 14, primary ? ON_ACCENT : TEXT, primary);
+		b.setGravity(Gravity.CENTER);
+		b.setBackground(shape(a, primary ? ACCENT : CARD2, 14, primary ? 0 : LINE));
+		b.setPadding(dp(a, 16), 0, dp(a, 16), 0);
+		return b;
+	}
+
+	private static EditText field(Activity a, String hint) {
+		EditText e = new EditText(a);
+		e.setHint(hint);
+		e.setHintTextColor(DIM);
+		e.setTextColor(TEXT);
+		e.setTextSize(15);
+		e.setSingleLine(true);
+		e.setBackground(shape(a, CARD2, 12, 0));
+		e.setPadding(dp(a, 14), 0, dp(a, 14), 0);
+		e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+		return e;
+	}
+
+	private static LinearLayout card(Activity a) {
+		LinearLayout c = new LinearLayout(a);
+		c.setOrientation(LinearLayout.VERTICAL);
+		c.setBackground(shape(a, CARD, 18, LINE));
+		c.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));
+		LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+				ViewGroup.LayoutParams.WRAP_CONTENT);
+		lp.topMargin = dp(a, 10);
+		c.setLayoutParams(lp);
+		return c;
+	}
+
+	private static Dialog sheet(Activity a, LinearLayout content, String title, String sub) {
+		LinearLayout root = new LinearLayout(a);
+		root.setOrientation(LinearLayout.VERTICAL);
+		root.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 18));
+		GradientDrawable bg = new GradientDrawable();
+		bg.setColor(0xFF14171A);
+		float r = dp(a, 26);
+		bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+		root.setBackground(bg);
+		root.addView(text(a, title, 20, TEXT, true));
+		TextView s = text(a, sub, 12, DIM, false);
+		s.setPadding(0, dp(a, 2), 0, dp(a, 4));
+		root.addView(s);
+		root.addView(content);
+		ScrollView sv = new ScrollView(a);
+		sv.addView(root);
+		Dialog d = new Dialog(a);
+		d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+		d.setContentView(sv);
+		Window w = d.getWindow();
+		if (w != null) {
+			w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+			w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+			w.setGravity(Gravity.BOTTOM);
+		}
+		return d;
 	}
 
 	static void show(Activity a) {
@@ -29,9 +125,23 @@ final class MemoryEditorDialog {
 			return;
 		}
 		if (s.isOnline()) {
-			new AlertDialog.Builder(a).setTitle("Sửa bộ nhớ đã khoá")
-					.setMessage("Game này đã kết nối mạng trong phiên chạy. Để tránh gian lận khi chơi trực tuyến, tính năng chỉ dùng được khi game chưa online. Thoát hẳn tab rồi mở lại để dùng.")
-					.setPositiveButton(android.R.string.ok, null).show();
+			LinearLayout c = new LinearLayout(a);
+			c.setOrientation(LinearLayout.VERTICAL);
+			TextView warn = text(a, "Bị khoá với game có mở mạng, vì sửa dữ liệu ở máy khách có thể bị server phát hiện. "
+					+ "Thoát hẳn tab rồi mở lại để dùng.", 13, ROSE, false);
+			warn.setBackground(shape(a, ROSE_BG, 14, 0));
+			warn.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));
+			LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+					ViewGroup.LayoutParams.WRAP_CONTENT);
+			wl.topMargin = dp(a, 10);
+			c.addView(warn, wl);
+			final Dialog d = sheet(a, c, "Sửa bộ nhớ game", "Chỉ game offline");
+			TextView close = button(a, "Đóng", false);
+			close.setOnClickListener(v -> d.dismiss());
+			LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 50));
+			cl.topMargin = dp(a, 12);
+			c.addView(close, cl);
+			DialogGate.present(d);
 			return;
 		}
 		SnapshotHelper.takeAsync(s, "truoc-khi-sua-bo-nho");
@@ -41,42 +151,51 @@ final class MemoryEditorDialog {
 		}
 		final MemoryScanner sc = scanner;
 		final Session sess = s;
-		int pad = (int) (16 * a.getResources().getDisplayMetrics().density);
+
 		LinearLayout col = new LinearLayout(a);
 		col.setOrientation(LinearLayout.VERTICAL);
-		col.setPadding(pad, pad / 2, pad, 0);
-		TextView hint = new TextView(a);
-		hint.setText("1) Nhập số đang hiển thị trong game rồi bấm Tìm.\n2) Đổi số trong game, nhập số mới rồi bấm Lọc lại cho tới khi còn ít kết quả.\n3) Nhập giá trị muốn đặt rồi bấm Sửa tất cả.");
-		hint.setTextSize(13);
-		col.addView(hint);
-		final EditText find = new EditText(a);
-		find.setHint("Giá trị cần tìm");
-		find.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-		col.addView(find);
-		LinearLayout row = new LinearLayout(a);
-		Button bFind = new Button(a);
-		bFind.setText("Tìm");
-		Button bRefine = new Button(a);
-		bRefine.setText("Lọc lại");
-		LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-		row.addView(bFind, lp);
-		row.addView(bRefine, lp);
-		col.addView(row);
-		final TextView result = new TextView(a);
-		result.setText("Chưa tìm. Đang lưu: " + sc.count() + " vị trí");
-		result.setPadding(0, pad / 2, 0, pad / 2);
-		col.addView(result);
-		final EditText set = new EditText(a);
-		set.setHint("Giá trị mới");
-		set.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-		col.addView(set);
-		Button bEdit = new Button(a);
-		bEdit.setText("Sửa tất cả");
-		col.addView(bEdit);
-		ScrollView sv = new ScrollView(a);
-		sv.addView(col);
-		final AlertDialog dlg = new AlertDialog.Builder(a).setTitle("Sửa bộ nhớ game (ngoại tuyến)")
-				.setView(sv).setPositiveButton("Đóng", null).create();
+
+		LinearLayout search = card(a);
+		final EditText find = field(a, "Giá trị cần tìm");
+		search.addView(find, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 46)));
+		LinearLayout btns = new LinearLayout(a);
+		btns.setOrientation(LinearLayout.HORIZONTAL);
+		btns.setPadding(0, dp(a, 10), 0, 0);
+		TextView bFind = button(a, "Tìm", true);
+		TextView bRefine = button(a, "Lọc lại", false);
+		LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(0, dp(a, 46), 1f);
+		fl.setMarginEnd(dp(a, 6));
+		btns.addView(bFind, fl);
+		LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, dp(a, 46), 1f);
+		rl.setMarginStart(dp(a, 6));
+		btns.addView(bRefine, rl);
+		search.addView(btns);
+		col.addView(search);
+
+		LinearLayout resCard = card(a);
+		final TextView result = text(a, "Chưa tìm. Đang lưu: " + sc.count() + " vị trí", 14, TEXT, false);
+		resCard.addView(result);
+		col.addView(resCard);
+
+		LinearLayout editCard = card(a);
+		final EditText set = field(a, "Giá trị mới");
+		editCard.addView(set, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 46)));
+		TextView bEdit = button(a, "Sửa tất cả", true);
+		LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 46));
+		el.topMargin = dp(a, 10);
+		editCard.addView(bEdit, el);
+		col.addView(editCard);
+
+		TextView tip = text(a, "Mẹo: đổi số trong game, quay lại bấm Lọc lại với số mới. Kết quả còn ít dần rồi mới sửa. "
+				+ "Dữ liệu được chụp tự động trước khi sửa.", 13, SKY, false);
+		tip.setBackground(shape(a, SKY_BG, 14, 0));
+		tip.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));
+		LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+				ViewGroup.LayoutParams.WRAP_CONTENT);
+		tl.topMargin = dp(a, 10);
+		col.addView(tip, tl);
+
+		final Dialog dlg = sheet(a, col, "Sửa bộ nhớ game", "Chỉ game offline");
 
 		final Runnable showCount = () -> {
 			List<String> pv = sc.preview(6);
@@ -132,7 +251,7 @@ final class MemoryEditorDialog {
 			int ok = sc.editAll(t);
 			Toast.makeText(a, "Đã sửa " + ok + " vị trí", Toast.LENGTH_SHORT).show();
 		});
-		dlg.show();
+		DialogGate.present(dlg);
 	}
 
 	private static Double parse(EditText e) {
