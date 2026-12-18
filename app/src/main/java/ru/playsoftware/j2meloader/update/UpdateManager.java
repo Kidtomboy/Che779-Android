@@ -57,40 +57,122 @@ public final class UpdateManager {
 		}, "che779-update").start();
 	}
 
+	private static int dp(Activity a, int v) {
+		return (int) (v * a.getResources().getDisplayMetrics().density + 0.5f);
+	}
+
+	private static android.graphics.drawable.GradientDrawable shape(Activity a, int color, int radiusDp, int stroke) {
+		android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+		g.setColor(color);
+		g.setCornerRadius(dp(a, radiusDp));
+		if (stroke != 0) {
+			g.setStroke(dp(a, 1), stroke);
+		}
+		return g;
+	}
+
+	private static android.widget.TextView text(Activity a, String t, int sp, int color, boolean bold) {
+		android.widget.TextView v = new android.widget.TextView(a);
+		v.setText(t);
+		v.setTextSize(sp);
+		v.setTextColor(color);
+		if (bold) {
+			v.setTypeface(v.getTypeface(), android.graphics.Typeface.BOLD);
+		}
+		return v;
+	}
+
+	private static android.widget.TextView button(Activity a, String label, boolean primary) {
+		android.widget.TextView b = text(a, label, 14, primary ? 0xFF10201B : 0xFFD8DDE2, primary);
+		b.setGravity(android.view.Gravity.CENTER);
+		b.setBackground(shape(a, primary ? 0xFF9CC5B5 : 0xFF22272C, 16, primary ? 0 : 0xFF2D343B));
+		return b;
+	}
+
 	private static void show(final Activity a, final String url, String cur, String tag, String prefix) {
+		String title;
 		String status;
+		boolean newer = false;
 		if (tag == null) {
-			status = "Không kiểm tra được (không có mạng hoặc GitHub không phản hồi). Bạn vẫn có thể mở trang tải để tự xem.";
+			title = "Không kiểm tra được";
+			status = "Không có mạng hoặc GitHub không phản hồi. Bạn vẫn có thể mở trang tải để tự xem.";
 		} else {
 			int c = compare(parse(cur, ""), parse(tag, prefix));
 			String latest = versionText(parse(tag, prefix));
 			if (c < 0) {
-				status = "Có bản mới: " + latest + ". Tải về và cài đè lên bản cũ (dữ liệu được giữ nguyên).";
+				newer = true;
+				title = "Có bản mới " + latest;
+				status = "Tải về và cài đè lên bản cũ. Dữ liệu game được giữ nguyên. Hãy kiểm tra nội dung thay đổi ở trang tải trước khi cài.";
 			} else if (c == 0) {
-				status = "Bạn đang dùng bản mới nhất (" + latest + ").";
+				title = "Bạn đang dùng bản mới nhất";
+				status = "Phiên bản " + latest + ".";
 			} else {
-				status = "Bản đang dùng (" + cur + ") mới hơn bản đã phát hành (" + latest + "). Không nên cài bản cũ hơn.";
+				title = "Bản đang dùng mới hơn bản đã phát hành";
+				status = "Bản đang dùng " + cur + " mới hơn bản phát hành " + latest + ". Không nên cài bản cũ hơn.";
 			}
 		}
-		new AlertDialog.Builder(a)
-				.setTitle("Cập nhật")
-				.setMessage("Bản đang dùng: " + cur + "\n\n" + status)
-				.setPositiveButton("Mở trang tải", (d, w) -> {
-					try {
-						a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-					} catch (Exception e) {
-						Toast.makeText(a, "Không mở được trình duyệt, hãy sao chép đường dẫn", Toast.LENGTH_LONG).show();
-					}
-				})
-				.setNeutralButton("Sao chép đường dẫn", (d, w) -> {
-					ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
-					if (cm != null) {
-						cm.setPrimaryClip(ClipData.newPlainText("Che779", url));
-						Toast.makeText(a, "Đã sao chép", Toast.LENGTH_SHORT).show();
-					}
-				})
-				.setNegativeButton("Đóng", null)
-				.show();
+		android.widget.LinearLayout root = new android.widget.LinearLayout(a);
+		root.setOrientation(android.widget.LinearLayout.VERTICAL);
+		root.setPadding(dp(a, 20), dp(a, 14), dp(a, 20), dp(a, 20));
+		android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+		bg.setColor(0xFF1B1F23);
+		float r = dp(a, 26);
+		bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+		root.setBackground(bg);
+		android.widget.LinearLayout head = new android.widget.LinearLayout(a);
+		head.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+		head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+		head.addView(text(a, title, 18, 0xFFD8DDE2, true),
+				new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+		android.widget.TextView pill = text(a, "Bạn đang dùng " + cur, 11, 0xFF9CC5B5, false);
+		pill.setBackground(shape(a, 0xFF243630, 12, 0));
+		pill.setPadding(dp(a, 10), dp(a, 4), dp(a, 10), dp(a, 4));
+		head.addView(pill);
+		root.addView(head);
+		android.widget.TextView st = text(a, status, 14, 0xFF8B949C, false);
+		st.setPadding(0, dp(a, 12), 0, dp(a, 14));
+		root.addView(st);
+		android.widget.LinearLayout btns = new android.widget.LinearLayout(a);
+		btns.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+		final android.app.Dialog dialog = new android.app.Dialog(a);
+		android.widget.TextView later = button(a, "Để sau", false);
+		later.setOnClickListener(v -> dialog.dismiss());
+		android.widget.LinearLayout.LayoutParams ll = new android.widget.LinearLayout.LayoutParams(0, dp(a, 52), 1f);
+		ll.setMarginEnd(dp(a, 6));
+		btns.addView(later, ll);
+		android.widget.TextView open = button(a, newer ? "Mở trang tải" : "Xem trang tải", true);
+		open.setOnClickListener(v -> {
+			dialog.dismiss();
+			try {
+				a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+			} catch (Exception e) {
+				Toast.makeText(a, "Không mở được trình duyệt, hãy sao chép đường dẫn", Toast.LENGTH_LONG).show();
+			}
+		});
+		android.widget.LinearLayout.LayoutParams ol = new android.widget.LinearLayout.LayoutParams(0, dp(a, 52), 1.4f);
+		ol.setMarginStart(dp(a, 6));
+		btns.addView(open, ol);
+		root.addView(btns);
+		android.widget.TextView copy = text(a, "Sao chép đường dẫn", 12, 0xFF8B949C, false);
+		copy.setGravity(android.view.Gravity.CENTER);
+		copy.setPadding(0, dp(a, 12), 0, 0);
+		copy.setOnClickListener(v -> {
+			ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
+			if (cm != null) {
+				cm.setPrimaryClip(ClipData.newPlainText("Che779", url));
+				Toast.makeText(a, "Đã sao chép", Toast.LENGTH_SHORT).show();
+			}
+		});
+		root.addView(copy);
+		dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+		dialog.setContentView(root);
+		android.view.Window w = dialog.getWindow();
+		if (w != null) {
+			w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+			w.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+			w.setGravity(android.view.Gravity.BOTTOM);
+		}
+		dialog.show();
 	}
 
 	/** Lấy tên thẻ của bản phát hành mới nhất; null nếu lỗi mạng hoặc dữ liệu lạ. */

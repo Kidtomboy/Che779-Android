@@ -96,6 +96,9 @@ final class MorePage {
 
 		box.addView(SessionRows.sectionLabel(c, "THÔNG TIN"));
 		g = SessionRows.group(c);
+		SessionRows.settingRow(c, g, R.drawable.tki_refresh, "Cập nhật",
+				"Bản " + ru.playsoftware.j2meloader.update.UpdateManager.currentVersion(activity) + " · kiểm tra ngay", null,
+				() -> ru.playsoftware.j2meloader.update.UpdateManager.check(activity, true));
 		SessionRows.settingRow(c, g, R.drawable.tki_sun, "Tất cả cài đặt chi tiết",
 				"Mọi thiết lập khác nằm ở đây", null,
 				() -> activity.startActivity(new Intent(activity, SettingsActivity.class)));
