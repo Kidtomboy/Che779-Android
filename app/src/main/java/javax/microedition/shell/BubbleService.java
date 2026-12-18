@@ -31,6 +31,10 @@ public class BubbleService extends Service {
 	static final String ACTION_MODE = "com.che779.emulator.action.MODE";
 	static final String ACTION_STOP = "com.che779.emulator.action.STOP";
 	static final String ACTION_CLOSE = "com.che779.emulator.action.CLOSE_TASK";
+	static final String ACTION_PAUSE = "com.che779.emulator.action.PAUSE_TASK";
+	static final String ACTION_RESUME = "com.che779.emulator.action.RESUME_TASK";
+	static final String ACTION_LOCK = "com.che779.emulator.action.LOCK_TASK";
+	static final String ACTION_UNLOCK = "com.che779.emulator.action.UNLOCK_TASK";
 	static final String ACTION_TIME = "com.che779.emulator.action.TIME";
 
 	/** Thời điểm mở game đầu tiên (0 = chưa có game). */
@@ -147,6 +151,11 @@ public class BubbleService extends Service {
 			closeOne(intent.getIntExtra("id", 0));
 			return START_NOT_STICKY;
 		}
+		com.che779.core.CommandType cmd = commandOf(act);
+		if (cmd != null) {
+			runCommand(cmd, intent.getIntExtra("id", 0));
+			return START_NOT_STICKY;
+		}
 		MicroActivity a = ContextHolder.getActivity();
 		int mode = a == null ? 0 : a.powerMode();
 		if (ACTION_MODE.equals(act) && a != null) {
@@ -165,6 +174,31 @@ public class BubbleService extends Service {
 		tick.removeCallbacks(tickTask);
 		startedAt = 0;
 		super.onDestroy();
+	}
+
+	private static com.che779.core.CommandType commandOf(String act) {
+		if (ACTION_PAUSE.equals(act)) {
+			return com.che779.core.CommandType.PAUSE;
+		}
+		if (ACTION_RESUME.equals(act)) {
+			return com.che779.core.CommandType.RESUME;
+		}
+		if (ACTION_LOCK.equals(act)) {
+			return com.che779.core.CommandType.LOCK;
+		}
+		if (ACTION_UNLOCK.equals(act)) {
+			return com.che779.core.CommandType.UNLOCK;
+		}
+		return null;
+	}
+
+	/** Tạm dừng, tiếp tục, khoá, mở khoá một tab từ màn hình chính, qua cổng lệnh; bị từ chối thì báo lý do. */
+	private void runCommand(com.che779.core.CommandType type, int id) {
+		com.che779.core.CommandBus.Result r = TaskCore.BUS.send(type, id);
+		if (r.denied()) {
+			android.widget.Toast.makeText(getApplicationContext(), r.reason, android.widget.Toast.LENGTH_SHORT).show();
+		}
+		RunningTasks.publish(getApplicationContext());
 	}
 
 	/** Đóng một tác vụ từ màn hình chính, qua cổng lệnh (tab khoá thì từ chối). Hết tab và không còn activity thì dừng tiến trình. */

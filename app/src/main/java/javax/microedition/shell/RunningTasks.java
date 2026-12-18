@@ -145,6 +145,31 @@ public final class RunningTasks {
 		}
 	}
 
+	/** Gửi lệnh tạm dừng, tiếp tục, khoá hoặc mở khoá tới tiến trình game; cổng lệnh quyết định có làm hay không. */
+	public static void requestCommand(Context c, com.che779.core.CommandType type, int id) {
+		String action;
+		switch (type) {
+			case PAUSE:
+				action = BubbleService.ACTION_PAUSE;
+				break;
+			case RESUME:
+				action = BubbleService.ACTION_RESUME;
+				break;
+			case LOCK:
+				action = BubbleService.ACTION_LOCK;
+				break;
+			case UNLOCK:
+				action = BubbleService.ACTION_UNLOCK;
+				break;
+			default:
+				return;
+		}
+		try {
+			c.startService(new Intent(c, BubbleService.class).setAction(action).putExtra("id", id));
+		} catch (Exception ignored) {
+		}
+	}
+
 	public static String formatElapsed(long ms) {
 		return BubbleService.formatElapsed(ms);
 	}

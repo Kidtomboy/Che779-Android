@@ -214,6 +214,16 @@ public class MicroActivity extends AppCompatActivity {
 			}
 
 			@Override
+			public void onMenu() {
+				showQuickPanel();
+			}
+
+			@Override
+			public void onAdd() {
+				cloneFirstTab();
+			}
+
+			@Override
 			public void onRename(Session s) {
 				final EditText input = new EditText(MicroActivity.this);
 				input.setSingleLine(true);
@@ -234,20 +244,7 @@ public class MicroActivity extends AppCompatActivity {
 		bottomBar = new BottomBar(this, new BottomBar.Listener() {
 			@Override
 			public void onBubble() {
-				if (!FloatingController.canDraw(MicroActivity.this)) {
-					Toast.makeText(MicroActivity.this,
-							"Hãy cấp quyền \"Hiển thị trên ứng dụng khác\" rồi bấm lại nút bong bóng",
-							Toast.LENGTH_LONG).show();
-					if (Build.VERSION.SDK_INT >= 23) {
-						startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-								Uri.parse("package:" + getPackageName())));
-					}
-					return;
-				}
-				startFloating(true);
-				if (floating) {
-					moveTaskToBack(true);
-				}
+				goFloating();
 			}
 
 			@Override
@@ -875,15 +872,12 @@ public class MicroActivity extends AppCompatActivity {
 
 	/** Chiều cao thanh tab; lớp phủ (bàn phím ảo) cũng phải dịch xuống theo. */
 	private int tabBarHeight() {
-		if (tabBar == null) {
-			return 0;
-		}
-		int rows = 1;
-		return (int) (36 * rows * getResources().getDisplayMetrics().density + 0.5f);
+		return tabBar == null ? 0 : tabBar.heightPx();
 	}
 
 	private void refreshTabBar() {
 		if (tabBar != null) {
+			tabBar.setGrid(gridMode);
 			tabBar.update(tabs, Session.active());
 		}
 	}
@@ -2593,6 +2587,172 @@ public class MicroActivity extends AppCompatActivity {
 			menu.setGroupVisible(R.id.action_group_canvas, false);
 		}
 		return true;
+	}
+
+	/** Chuyển game sang cửa sổ nổi; chưa có quyền hiển thị trên ứng dụng khác thì mở màn cấp quyền. */
+	private void goFloating() {
+		if (!FloatingController.canDraw(this)) {
+			Toast.makeText(this, "Hãy cấp quyền \"Hiển thị trên ứng dụng khác\" rồi bấm lại nút bong bóng",
+					Toast.LENGTH_LONG).show();
+			if (Build.VERSION.SDK_INT >= 23) {
+				startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+						Uri.parse("package:" + getPackageName())));
+			}
+			return;
+		}
+		startFloating(true);
+		if (floating) {
+			moveTaskToBack(true);
+		}
+	}
+
+	/** Bảng nhanh: phiên, công cụ nhanh, khoá tab, cửa sổ nổi, rời game. */
+	private void showQuickPanel() {
+		if (DialogGate.busy()) {
+			return;
+		}
+		final android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
+		new QuickPanel(dctx(), new QuickPanel.Host() {
+			@Override
+			public java.util.List<Session> sessions() {
+				return new java.util.ArrayList<>(tabs);
+			}
+
+			@Override
+			public Session active() {
+				return Session.active();
+			}
+
+			@Override
+			public void select(Session s) {
+				if (gridMode) {
+					focusGrid(s);
+				} else {
+					activate(s);
+				}
+				updateFloatLabel();
+			}
+
+			@Override
+			public void openSessionsPage() {
+				RunningTasks.goHome(MicroActivity.this);
+			}
+
+			@Override
+			public String speedText() {
+				return sp.getInt("game_speed_pct", 100) + "%";
+			}
+
+			@Override
+			public String powerText() {
+				return powerMode >= 0 && powerMode < POWER_NAMES.length ? POWER_NAMES[powerMode].split(" \\(")[0] : "";
+			}
+
+			@Override
+			public String syncText() {
+				return Session.syncKeys ? "Bật" : "Tắt";
+			}
+
+			@Override
+			public boolean keypadOpen(int type) {
+				return keypad != null && keypadType == type;
+			}
+
+			@Override
+			public boolean gridMode() {
+				return gridMode;
+			}
+
+			@Override
+			public boolean online() {
+				Session a = Session.active();
+				return a != null && a.isOnline();
+			}
+
+			@Override
+			public void speed() {
+				showSpeedDialog();
+			}
+
+			@Override
+			public void screenshot() {
+				takeScreenshot();
+			}
+
+			@Override
+			public void power() {
+				showPowerDialog();
+			}
+
+			@Override
+			public void fps() {
+				showLimitFpsDialog();
+			}
+
+			@Override
+			public void keypad(int type) {
+				openKeypad(type);
+			}
+
+			@Override
+			public void sync() {
+				showSyncDialog();
+			}
+
+			@Override
+			public void macro() {
+				showMacroDialog();
+			}
+
+			@Override
+			public void memory() {
+				MemoryEditorDialog.show(MicroActivity.this);
+			}
+
+			@Override
+			public void proxy() {
+				showProxyDialog();
+			}
+
+			@Override
+			public void toggleGrid() {
+				if (gridMode) {
+					exitGrid();
+				} else {
+					promptGrid();
+				}
+			}
+
+			@Override
+			public void newTab() {
+				cloneFirstTab();
+			}
+
+			@Override
+			public void restart() {
+				showRestartDialog();
+			}
+
+			@Override
+			public void more() {
+				openOptionsMenu();
+			}
+
+			@Override
+			public void floatWindow() {
+				goFloating();
+			}
+
+			@Override
+			public void toggleLock() {
+				MicroActivity.this.toggleLock();
+			}
+
+			@Override
+			public void leave() {
+				showExitConfirmation();
+			}
+		}, floating).show();
 	}
 
 	private void showTasksDialog() {

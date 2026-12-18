@@ -163,24 +163,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
 	private void applyPreset(String v) {
 		android.content.SharedPreferences sp = getPreferenceManager().getSharedPreferences();
-		android.content.SharedPreferences.Editor e = sp.edit();
-		switch (v) {
-			case "saver":
-				e.putString("pref_power_mode", "2").putBoolean("pref_mem_auto", true)
-						.putString("pref_auto_sleep_sec", "30").putString("pref_notif_interval", "30");
-				break;
-			case "balanced":
-				e.putString("pref_power_mode", "1").putBoolean("pref_mem_auto", true)
-						.putString("pref_auto_sleep_sec", "120").putString("pref_notif_interval", "5");
-				break;
-			case "perf":
-				e.putString("pref_power_mode", "0").putBoolean("pref_mem_auto", false)
-						.putString("pref_auto_sleep_sec", "0").putString("pref_notif_interval", "1");
-				break;
-			default:
-				return;
+		if (!MachineMode.apply(sp, v)) {
+			return;
 		}
-		e.apply();
 		for (String k : new String[]{"pref_power_mode", "pref_mem_auto", "pref_auto_sleep_sec", "pref_notif_interval"}) {
 			Preference pr = findPreference(k);
 			if (pr instanceof androidx.preference.ListPreference) {

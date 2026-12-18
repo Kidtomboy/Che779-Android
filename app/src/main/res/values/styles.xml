@@ -148,6 +148,7 @@
         <item name="android:gravity">center</item>
         <item name="android:textColor">@color/tk_dim</item>
         <item name="android:textSize">@dimen/tk_text_label</item>
+        <item name="android:drawablePadding">2dp</item>
     </style>
 
     <style name="TkIconButton">
@@ -155,8 +156,7 @@
         <item name="android:layout_height">@dimen/tk_touch_min</item>
         <item name="android:layout_marginStart">@dimen/tk_space_s</item>
         <item name="android:background">@drawable/tk_btn</item>
-        <item name="android:gravity">center</item>
-        <item name="android:textColor">@color/tk_text</item>
-        <item name="android:textSize">18sp</item>
+        <item name="android:padding">11dp</item>
+        <item name="android:scaleType">fitCenter</item>
     </style>
 </resources>

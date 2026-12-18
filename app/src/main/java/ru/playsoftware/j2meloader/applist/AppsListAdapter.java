@@ -17,7 +17,9 @@
 
 package ru.playsoftware.j2meloader.applist;
 
+import android.content.Context;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -29,7 +31,6 @@ import android.widget.Filterable;
 import java.util.ArrayList;
 import java.util.List;
 
-import ru.playsoftware.j2meloader.R;
 import ru.playsoftware.j2meloader.databinding.ListRowJarBinding;
 
 public class AppsListAdapter extends BaseAdapter implements Filterable {
@@ -40,9 +41,32 @@ public class AppsListAdapter extends BaseAdapter implements Filterable {
 	private CharSequence filterConstraint;
 	private java.util.Set<String> pinned = new java.util.HashSet<>();
 
+	private java.util.Map<String, Integer> sessionCounts = new java.util.HashMap<>();
+
 	public void setPinned(java.util.Set<String> set) {
 		pinned = set == null ? new java.util.HashSet<>() : set;
 		notifyDataSetChanged();
+	}
+
+	/** Khoá là đường dẫn game đã chuẩn hoá, giá trị là số phiên đang chạy của game đó. */
+	public void setSessionCounts(java.util.Map<String, Integer> counts) {
+		java.util.Map<String, Integer> next = counts == null ? new java.util.HashMap<>() : counts;
+		if (next.equals(sessionCounts)) {
+			return;
+		}
+		sessionCounts = next;
+		notifyDataSetChanged();
+	}
+
+	static String normalize(String path) {
+		if (path == null) {
+			return "";
+		}
+		String s = path.startsWith("file://") ? path.substring(7) : path;
+		while (s.length() > 1 && s.endsWith("/")) {
+			s = s.substring(0, s.length() - 1);
+		}
+		return s;
 	}
 
 	@Override
@@ -74,16 +98,35 @@ public class AppsListAdapter extends BaseAdapter implements Filterable {
 		}
 
 		AppItem item = filteredList.get(position);
+		Context ctx = parent.getContext();
+		holder.binding.tile.setBackground(TileStyle.tileFor(ctx, item.getTitle(), 18f));
+		holder.binding.tile.setMinimumHeight((int) (ctx.getResources().getDisplayMetrics().density * 76));
+
 		Drawable icon = Drawable.createFromPath(item.getImagePathExt());
 		if (icon != null) {
 			icon.setFilterBitmap(false);
 			holder.binding.icon.setImageDrawable(icon);
+			holder.binding.icon.setVisibility(View.VISIBLE);
+			holder.binding.initials.setVisibility(View.GONE);
 		} else {
-			holder.binding.icon.setImageResource(R.mipmap.ic_launcher);
+			holder.binding.icon.setVisibility(View.GONE);
+			holder.binding.initials.setText(TileStyle.initialsOf(item.getTitle()));
+			holder.binding.initials.setVisibility(View.VISIBLE);
 		}
-		holder.binding.name.setText(pinned.contains(item.getPathExt()) ? "★ " + item.getTitle() : item.getTitle());
+		holder.binding.name.setText(item.getTitle());
 		holder.binding.author.setText(item.getAuthor());
 		holder.binding.appVersion.setText(item.getVersion());
+
+		Integer n = sessionCounts.get(normalize(item.getPathExt()));
+		if (n != null && n > 0) {
+			holder.binding.badge.setText(n + " phiên");
+			holder.binding.badge.setVisibility(View.VISIBLE);
+		} else {
+			holder.binding.badge.setVisibility(View.GONE);
+		}
+		boolean isPinned = pinned.contains(item.getPathExt());
+		holder.binding.sub.setText("đã ghim");
+		holder.binding.sub.setVisibility(isPinned ? View.VISIBLE : View.GONE);
 
 		return view;
 	}

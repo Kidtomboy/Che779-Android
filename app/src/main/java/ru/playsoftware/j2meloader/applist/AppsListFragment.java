@@ -295,7 +295,13 @@ public class AppsListFragment extends Fragment {
 		binding.navLibrary.setOnClickListener(v -> showPage(PAGE_LIBRARY));
 		binding.navSessions.setOnClickListener(v -> showPage(PAGE_SESSIONS));
 		binding.navTools.setOnClickListener(v -> showPage(PAGE_TOOLS));
-		binding.navMore.setOnClickListener(v -> startActivity(new Intent(requireActivity(), SettingsActivity.class)));
+		binding.navMore.setOnClickListener(v -> showPage(PAGE_MORE));
+		binding.shelfAll.setOnClickListener(v -> showPage(PAGE_SESSIONS));
+		binding.segAll.setOnClickListener(v -> setSessionFilter(SEG_ALL));
+		binding.segOnline.setOnClickListener(v -> setSessionFilter(SEG_ONLINE));
+		binding.segOffline.setOnClickListener(v -> setSessionFilter(SEG_OFFLINE));
+		morePage = new MorePage(requireActivity(), preferences, binding.moreBox,
+				() -> new AboutDialogFragment().show(getChildFragmentManager(), "about"));
 		buildTools();
 		lastSig = null;
 		showPage(page);
@@ -306,10 +312,16 @@ public class AppsListFragment extends Fragment {
 	private static final int PAGE_LIBRARY = 0;
 	private static final int PAGE_SESSIONS = 1;
 	private static final int PAGE_TOOLS = 2;
+	private static final int PAGE_MORE = 3;
+	private MorePage morePage;
+	private int sessionFilter = SEG_ALL;
+	private static final int SEG_ALL = 0;
+	private static final int SEG_ONLINE = 1;
+	private static final int SEG_OFFLINE = 2;
 	private int page = PAGE_LIBRARY;
 	private String lastSig;
 
-	private void showPage(int p) {
+		private void showPage(int p) {
 		page = p;
 		if (binding == null) {
 			return;
@@ -317,46 +329,68 @@ public class AppsListFragment extends Fragment {
 		binding.pageLibrary.setVisibility(p == PAGE_LIBRARY ? View.VISIBLE : View.GONE);
 		binding.pageSessions.setVisibility(p == PAGE_SESSIONS ? View.VISIBLE : View.GONE);
 		binding.pageTools.setVisibility(p == PAGE_TOOLS ? View.VISIBLE : View.GONE);
+		binding.pageMore.setVisibility(p == PAGE_MORE ? View.VISIBLE : View.GONE);
 		styleNav(binding.navLibrary, p == PAGE_LIBRARY);
 		styleNav(binding.navSessions, p == PAGE_SESSIONS);
 		styleNav(binding.navTools, p == PAGE_TOOLS);
-		styleNav(binding.navMore, false);
+		styleNav(binding.navMore, p == PAGE_MORE);
+		if (p == PAGE_MORE && morePage != null) {
+			morePage.build();
+		}
 	}
 
-	private void styleNav(TextView v, boolean on) {
+		private void styleNav(TextView v, boolean on) {
 		v.setBackgroundResource(on ? R.drawable.tk_dock_on : android.R.color.transparent);
-		v.setTextColor(getResources().getColor(on ? R.color.tk_accent : R.color.tk_dim));
+		int col = getResources().getColor(on ? R.color.tk_accent : R.color.tk_dim);
+		v.setTextColor(col);
+		androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(v,
+				android.content.res.ColorStateList.valueOf(col));
 	}
 
-	private void buildTools() {
+		private void buildTools() {
 		final Context ctx = requireContext();
 		final FragmentActivity activity = requireActivity();
 		binding.toolsBox.removeAllViews();
-		binding.toolsBox.addView(SessionRows.toolRow(ctx, "⇄", "Proxy", "Quản lý proxy, mỗi tab một đường mạng",
-				() -> startActivity(new Intent(activity, javax.microedition.shell.ProxyManagerActivity.class))));
-		binding.toolsBox.addView(SessionRows.toolRow(ctx, "⚙", "Hồ sơ cấu hình", "Cấu hình đã lưu, dùng lại cho game khác",
-				() -> startActivity(new Intent(activity, ProfilesActivity.class))));
-		binding.toolsBox.addView(SessionRows.toolRow(ctx, "▤", "Nhập từ file ZIP", "Thêm nhiều game một lần",
+		View proxy = SessionRows.toolCard(ctx, R.drawable.tki_share, "Proxy",
+				"Quản lý proxy, lọc HTTP, SOCKS4, SOCKS5, mỗi tab một đường mạng", null, 0,
+				() -> startActivity(new Intent(activity, javax.microedition.shell.ProxyManagerActivity.class)));
+		View profiles = SessionRows.toolCard(ctx, R.drawable.tki_save, "Hồ sơ cấu hình",
+				"Cấu hình đã lưu, dùng lại cho game khác", null, 0,
+				() -> startActivity(new Intent(activity, ProfilesActivity.class)));
+		View zip = SessionRows.toolCard(ctx, R.drawable.tki_download, "Nhập từ ZIP",
+				"Thêm nhiều game một lần từ file ZIP", null, 0,
 				() -> zipLauncher.launch(new String[]{"application/zip", "application/x-zip-compressed",
-						"application/octet-stream"})));
-		binding.toolsBox.addView(SessionRows.toolRow(ctx, "?", "Hướng dẫn", "Cách dùng nhiều tab, phím và cửa sổ nổi",
-				() -> startActivity(new Intent(activity, ru.playsoftware.j2meloader.GuideActivity.class))));
-		binding.toolsBox.addView(SessionRows.toolRow(ctx, "✎", "Lưu nhật ký", "Ghi nhật ký lỗi ra file để gửi cho người hỗ trợ",
-				() -> {
+						"application/octet-stream"}));
+		View guide = SessionRows.toolCard(ctx, R.drawable.tki_info, "Hướng dẫn",
+				"Cách dùng nhiều tab, phím và cửa sổ nổi", null, 0,
+				() -> startActivity(new Intent(activity, ru.playsoftware.j2meloader.GuideActivity.class)));
+		binding.toolsBox.addView(SessionRows.pair(ctx, proxy, profiles));
+		binding.toolsBox.addView(SessionRows.pair(ctx, zip, guide));
+		binding.toolsBox.addView(SessionRows.sectionLabel(ctx, "NHẬT KÝ"));
+		LinearLayout g = SessionRows.group(ctx);
+		SessionRows.settingRow(ctx, g, R.drawable.tki_download, "Lưu nhật ký lỗi", "Ghi nhật ký ra file để gửi khi báo lỗi",
+				null, () -> {
 					try {
 						LogUtils.writeLog();
 						Toast.makeText(activity, R.string.log_saved, Toast.LENGTH_SHORT).show();
 					} catch (IOException e) {
 						Toast.makeText(activity, R.string.error, Toast.LENGTH_SHORT).show();
 					}
-				}));
-		binding.toolsBox.addView(SessionRows.toolRow(ctx, "ⓘ", "Giới thiệu", "Phiên bản và thông tin ứng dụng",
-				() -> new AboutDialogFragment().show(getChildFragmentManager(), "about")));
-		binding.toolsBox.addView(SessionRows.toolRow(ctx, "⏻", "Thoát hẳn", "Đóng mọi game đang chạy và thoát ứng dụng",
-				() -> {
-					javax.microedition.shell.BubbleService.quitGames(activity.getApplicationContext());
-					activity.finish();
-				}));
+				});
+		SessionRows.settingRow(ctx, g, R.drawable.tki_info, "Giới thiệu", "Phiên bản và thông tin ứng dụng", null,
+				() -> new AboutDialogFragment().show(getChildFragmentManager(), "about"));
+		binding.toolsBox.addView(g);
+	}
+
+	private void setSessionFilter(int f) {
+		sessionFilter = f;
+		lastSig = null;
+		refreshTasks();
+	}
+
+	private void styleSeg(TextView v, boolean on) {
+		v.setBackgroundResource(on ? R.drawable.tk_dock_on : android.R.color.transparent);
+		v.setTextColor(getResources().getColor(on ? R.color.tk_accent : R.color.tk_dim));
 	}
 
 	private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -383,20 +417,38 @@ public class AppsListFragment extends Fragment {
 
 	private List<javax.microedition.shell.RunningTasks.Task> lastTasks = new java.util.ArrayList<>();
 
-	private void refreshTasks() {
+		private void refreshTasks() {
 		if (binding == null || getContext() == null) {
 			return;
 		}
 		final Context ctx = requireContext();
 		lastTasks = javax.microedition.shell.RunningTasks.read(ctx.getApplicationContext());
 		int n = lastTasks.size();
-		binding.homeSubtitle.setText(adapter.getCount() + " game" + (n > 0 ? " · " + n + " đang chạy" : ""));
-		binding.sessionsSummary.setText(n == 0 ? "Không có phiên nào" : n + " phiên đang giữ");
+		int online = 0;
+		java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
+			if (t.online) {
+				online++;
+			}
+			String key = normPath(t.appPath);
+			Integer old = counts.get(key);
+			counts.put(key, old == null ? 1 : old + 1);
+		}
+		adapter.setSessionCounts(counts);
+		binding.homeSubtitle.setText(adapter.getCount() + " game" + (n > 0 ? " · " + n + " phiên đang chạy" : ""));
+		binding.sessionsSummary.setText("Mọi tab, mọi nơi cùng một danh sách");
+		binding.segAll.setText("Tất cả " + n);
+		binding.segOnline.setText("Online " + online);
+		binding.segOffline.setText("Offline " + (n - online));
+		styleSeg(binding.segAll, sessionFilter == SEG_ALL);
+		styleSeg(binding.segOnline, sessionFilter == SEG_ONLINE);
+		styleSeg(binding.segOffline, sessionFilter == SEG_OFFLINE);
 		binding.sessionsEmpty.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
 		binding.btnCloseAll.setVisibility(n == 0 ? View.GONE : View.VISIBLE);
 		binding.shelfWrap.setVisibility(n == 0 ? View.GONE : View.VISIBLE);
 		refreshCrash();
 		StringBuilder sig = new StringBuilder();
+		sig.append(sessionFilter).append('#');
 		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
 			sig.append(t.id).append('|').append(t.name).append('|').append(t.state).append('|').append(t.locked)
 					.append('|').append(t.online).append('|').append(t.elapsedMs() / 60000).append(';');
@@ -408,10 +460,48 @@ public class AppsListFragment extends Fragment {
 		lastSig = now;
 		binding.shelfBox.removeAllViews();
 		binding.sessionsBox.removeAllViews();
+		int tabNo = 0;
 		for (final javax.microedition.shell.RunningTasks.Task t : lastTasks) {
+			tabNo++;
 			binding.shelfBox.addView(SessionRows.shelfCard(ctx, t, () -> openTask(t)));
-			binding.sessionsBox.addView(SessionRows.sessionRow(ctx, t, () -> openTask(t), () -> closeTask(t)));
+			if (sessionFilter == SEG_ONLINE && !t.online || sessionFilter == SEG_OFFLINE && t.online) {
+				continue;
+			}
+			binding.sessionsBox.addView(SessionRows.sessionRow(ctx, t, tabNo, new SessionRows.SessionActions() {
+				@Override
+				public void open() {
+					openTask(t);
+				}
+
+				@Override
+				public void pauseOrResume() {
+					pauseOrResumeTask(t);
+				}
+
+				@Override
+				public void close() {
+					closeTask(t);
+				}
+
+				@Override
+				public void toggleLock() {
+					lockTask(t);
+				}
+			}));
 		}
+	}
+
+	private void pauseOrResumeTask(javax.microedition.shell.RunningTasks.Task t) {
+		com.che779.core.CommandType type = t.state == com.che779.core.SessionState.SLEEPING
+				? com.che779.core.CommandType.RESUME : com.che779.core.CommandType.PAUSE;
+		javax.microedition.shell.RunningTasks.requestCommand(requireContext().getApplicationContext(), type, t.id);
+		uiHandler.postDelayed(this::refreshTasks, 1500);
+	}
+
+	private void lockTask(javax.microedition.shell.RunningTasks.Task t) {
+		com.che779.core.CommandType type = t.locked ? com.che779.core.CommandType.UNLOCK : com.che779.core.CommandType.LOCK;
+		javax.microedition.shell.RunningTasks.requestCommand(requireContext().getApplicationContext(), type, t.id);
+		uiHandler.postDelayed(this::refreshTasks, 1000);
 	}
 
 	/** Hiện thẻ sự cố nếu game vừa dừng đột ngột và hiện không còn phiên nào của game đó. */
@@ -500,8 +590,8 @@ public class AppsListFragment extends Fragment {
 
 	private void showAddSheet() {
 		new HomeSheet(requireContext(), "Thêm game", "Chọn file game từ máy.")
-				.item("＋", "Chọn file .jar / .jad", HomeSheet.TEXT, this::pickGameFile)
-				.item("▤", "Nhập game từ file ZIP", HomeSheet.TEXT, () -> zipLauncher.launch(new String[]{
+				.item(R.drawable.tki_plus, "Chọn file .jar / .jad", R.color.tk_text, this::pickGameFile)
+				.item(R.drawable.tki_download, "Nhập game từ file ZIP", R.color.tk_text, () -> zipLauncher.launch(new String[]{
 						"application/zip", "application/x-zip-compressed", "application/octet-stream"}))
 				.show();
 	}
@@ -537,40 +627,65 @@ public class AppsListFragment extends Fragment {
 
 	private void showGameSheet(final AppItem item, final int index) {
 		boolean pinned = pinnedSet().contains(item.getPathExt());
-		HomeSheet sheet = new HomeSheet(requireContext(), item.getTitle(), item.getAuthor());
-		sheet.item("▶", "Khởi chạy", HomeSheet.ACCENT,
+		int running = 0;
+		javax.microedition.shell.RunningTasks.Task firstTask = null;
+		String want = normPath(item.getPathExt());
+		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
+			if (normPath(t.appPath).equals(want) && t.state != com.che779.core.SessionState.CLOSED) {
+				running++;
+				if (firstTask == null) {
+					firstTask = t;
+				}
+			}
+		}
+		final javax.microedition.shell.RunningTasks.Task resume = firstTask;
+		StringBuilder sub = new StringBuilder();
+		if (item.getVersion() != null && !item.getVersion().isEmpty()) {
+			sub.append('v').append(item.getVersion());
+		}
+		if (running > 0) {
+			sub.append(sub.length() > 0 ? " · " : "").append(running).append(" phiên đang chạy");
+		}
+		if (sub.length() == 0 && item.getAuthor() != null) {
+			sub.append(item.getAuthor());
+		}
+		HomeSheet sheet = new HomeSheet(requireContext(), null, null);
+		sheet.gameHeader(item.getTitle(), sub.toString());
+		sheet.tile(R.drawable.tki_play, "Chơi", true, false, () -> {
+			if (resume != null) {
+				openTask(resume);
+			} else {
+				Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), false);
+			}
+		});
+		sheet.tile(R.drawable.tki_plus, "Tab mới", false, false,
 				() -> Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), false));
-		sheet.item("⚙", "Thiết lập", HomeSheet.TEXT,
+		sheet.tile(R.drawable.tki_sun, "Cấu hình", false, false,
 				() -> Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), true));
-		sheet.item("★", pinned ? "Bỏ ghim" : "Ghim lên đầu", HomeSheet.TEXT, () -> togglePin(item));
-		sheet.item("⟲", "Bản chụp dữ liệu", HomeSheet.TEXT, () -> showSnapshotsSheet(item));
-		sheet.item("✎", "Đổi tên", HomeSheet.TEXT, () -> alertRename(index));
+		sheet.tile(R.drawable.tki_save, "Lưu dữ liệu", false, false, () -> showSnapshotsSheet(item));
+		sheet.tile(R.drawable.tki_star, pinned ? "Bỏ ghim" : "Ghim", false, false, () -> togglePin(item));
+		sheet.tile(R.drawable.tki_pen, "Đổi tên", false, false, () -> alertRename(index));
 		if (ShortcutManagerCompat.isRequestPinShortcutSupported(requireContext())) {
-			sheet.item("⌂", "Thêm lối tắt", HomeSheet.TEXT, () -> requestAddShortcut(item));
+			sheet.tile(R.drawable.tki_download, "Lối tắt", false, false, () -> requestAddShortcut(item));
 		}
 		if (new File(item.getPathExt() + Config.MIDLET_RES_FILE).exists()) {
-			sheet.item("↺", "Cài đặt lại", HomeSheet.TEXT,
+			sheet.tile(R.drawable.tki_refresh, "Cài lại", false, false,
 					() -> InstallerDialog.newInstance(item.getId()).show(getParentFragmentManager(), "installer"));
 		}
-		sheet.item("🗑", "Gỡ cài đặt", HomeSheet.DANGER, () -> alertDelete(item));
-		sheet.item("ⓘ", "Thông tin", HomeSheet.TEXT, () -> new AlertDialog.Builder(requireActivity())
+		sheet.tile(R.drawable.tki_info, "Thông tin", false, false, () -> new AlertDialog.Builder(requireActivity())
 				.setTitle(item.getTitle())
 				.setMessage("Tác giả: " + item.getAuthor() + "\nPhiên bản: " + item.getVersion()
 						+ "\nThư mục: " + item.getPathExt())
 				.setPositiveButton(android.R.string.ok, null)
 				.show());
+		sheet.tile(R.drawable.tki_trash, "Gỡ", false, true, () -> alertDelete(item));
+		sheet.tile(R.drawable.tki_share, "Proxy", false, false,
+				() -> startActivity(new Intent(requireActivity(), javax.microedition.shell.ProxyManagerActivity.class)));
 		sheet.show();
 	}
 
 	private static String normPath(String p) {
-		if (p == null) {
-			return "";
-		}
-		String s = p.startsWith("file://") ? p.substring(7) : p;
-		while (s.length() > 1 && s.endsWith("/")) {
-			s = s.substring(0, s.length() - 1);
-		}
-		return s;
+		return AppsListAdapter.normalize(p);
 	}
 
 	private boolean isRunning(AppItem item) {
@@ -595,7 +710,7 @@ public class AppsListFragment extends Fragment {
 		final File data = new File(Config.getDataDir(), item.getPath());
 		final File root = javax.microedition.shell.SnapshotHelper.rootFor(data);
 		HomeSheet sheet = new HomeSheet(requireContext(), "Bản chụp dữ liệu", item.getTitle());
-		sheet.item("＋", "Chụp ngay", HomeSheet.ACCENT, () -> new Thread(() -> {
+		sheet.item(R.drawable.tki_plus, "Chụp ngay", R.color.tk_accent, () -> new Thread(() -> {
 			try {
 				File f = com.che779.core.DataSnapshots.create(data, root, false, "thu-cong", System.currentTimeMillis());
 				toastFromWorker(f == null ? "Game chưa có dữ liệu để chụp" : "Đã chụp dữ liệu");
@@ -646,6 +761,7 @@ public class AppsListFragment extends Fragment {
 		int v = appRepository.getSort();
 		String[] names = getResources().getStringArray(R.array.pref_app_sort_entries);
 		int idx = v & 0x7FFFFFFF;
+		binding.gridSortLabel.setText(idx < names.length ? names[idx].toUpperCase() : "");
 		binding.btnSort.setContentDescription("Sắp xếp: " + (idx < names.length ? names[idx] : "") + (v >= 0 ? ", giảm dần" : ", tăng dần"));
 	}
 
