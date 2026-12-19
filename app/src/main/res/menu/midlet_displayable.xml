@@ -8,53 +8,70 @@
         android:orderInCategory="5"
         android:title="@string/action_tasks" />
     <item
-        android:id="@+id/action_memory"
-        android:orderInCategory="61"
-        android:title="@string/action_memory" />
+        android:id="@+id/sub_tab"
+        android:orderInCategory="20"
+        android:title="Tab">
+        <menu>
+        <item
+                android:id="@+id/action_restart_tab"
+                android:title="@string/action_restart_tab" />
+        <item
+                android:id="@+id/action_lock_tab"
+                android:title="@string/action_lock_tab" />
+        <item
+                android:id="@+id/action_sleep_now"
+                android:title="@string/action_sleep_now" />
+        </menu>
+    </item>
     <item
-        android:id="@+id/action_speed"
+        android:id="@+id/sub_net"
+        android:orderInCategory="30"
+        android:title="Mạng">
+        <menu>
+        <item
+                android:id="@+id/action_proxy"
+                android:title="@string/action_proxy" />
+        <item
+                android:id="@+id/action_redirect"
+                android:title="@string/action_redirect" />
+        </menu>
+    </item>
+    <item
+        android:id="@+id/sub_tools"
         android:orderInCategory="60"
-        android:title="@string/action_speed" />
+        android:title="Công cụ">
+        <menu>
+        <item
+                android:id="@+id/action_speed"
+                android:title="@string/action_speed" />
+        <item
+                android:id="@+id/action_memory"
+                android:title="@string/action_memory" />
+        <item
+                android:id="@+id/action_macro"
+                android:title="@string/action_macro" />
+        <item
+                android:id="@+id/action_power"
+                android:title="@string/action_power" />
+        </menu>
+    </item>
+    <item
+        android:id="@+id/sub_help"
+        android:orderInCategory="95"
+        android:title="Trợ giúp">
+        <menu>
+        <item
+                android:id="@+id/action_guide"
+                android:title="@string/action_guide" />
+        <item
+                android:id="@+id/action_save_log"
+                android:title="@string/save_log" />
+        </menu>
+    </item>
     <item
         android:id="@+id/action_exit_midlet"
         android:orderInCategory="20"
         android:title="@string/exit" />
-    <item
-        android:id="@+id/action_restart_tab"
-        android:orderInCategory="10"
-        android:title="@string/action_restart_tab" />
-    <item
-        android:id="@+id/action_lock_tab"
-        android:orderInCategory="11"
-        android:title="@string/action_lock_tab" />
-    <item
-        android:id="@+id/action_guide"
-        android:orderInCategory="95"
-        android:title="@string/action_guide" />
-    <item
-        android:id="@+id/action_proxy"
-        android:orderInCategory="30"
-        android:title="@string/action_proxy" />
-    <item
-        android:id="@+id/action_redirect"
-        android:orderInCategory="40"
-        android:title="@string/action_redirect" />
-    <item
-        android:id="@+id/action_macro"
-        android:orderInCategory="92"
-        android:title="@string/action_macro" />
-    <item
-        android:id="@+id/action_power"
-        android:orderInCategory="80"
-        android:title="@string/action_power" />
-    <item
-        android:id="@+id/action_sleep_now"
-        android:orderInCategory="70"
-        android:title="@string/action_sleep_now" />
-    <item
-        android:id="@+id/action_save_log"
-        android:orderInCategory="100"
-        android:title="@string/save_log" />
     <item
         android:id="@+id/action_lock_orientation"
         android:orderInCategory="60"

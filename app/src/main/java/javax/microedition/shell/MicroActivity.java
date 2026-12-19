@@ -1662,7 +1662,13 @@ public class MicroActivity extends AppCompatActivity {
 		panelHost.clear();
 		panelSessions.clear();
 		int n = tabs.size();
-		int wins = Math.min(n, 3);
+		int cap = 3;
+		try {
+			cap = Math.max(2, Math.min(4, Integer.parseInt(
+					PreferenceManager.getDefaultSharedPreferences(this).getString("pref_multi_float_max", "3"))));
+		} catch (Exception ignored) {
+		}
+		int wins = Math.min(n, cap);
 		java.util.LinkedHashMap<Integer, FloatingController.Callbacks> extras = new java.util.LinkedHashMap<>();
 		for (int i = 0; i < wins; i++) {
 			java.util.List<Session> sub = i < wins - 1
@@ -3083,6 +3089,15 @@ public class MicroActivity extends AppCompatActivity {
 		}
 		final android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
 		Session a = Session.active();
+		if (a != null && !SpeedSupport.supported(a.appPath)) {
+			new DialogGate.Builder(dctx())
+					.setTitle("Game này chưa hỗ trợ đổi tốc độ")
+					.setMessage("Game được cài từ bản cũ nên mã chưa nối vào đồng hồ ảo, đổi tốc độ sẽ không có tác dụng. "
+							+ "Vào Thư viện, nhấn giữ game, chọn \"Cài lại\" (dữ liệu game được giữ) rồi thử lại.")
+					.setPositiveButton(android.R.string.ok, null)
+					.show();
+			return;
+		}
 		new SpeedSheet(dctx()).show(sp.getInt("game_speed_pct", 100), a != null && a.isOnline(), floating, pct -> {
 			MidletClock.setSpeedPercent(pct);
 			sp.edit().putInt("game_speed_pct", pct).apply();

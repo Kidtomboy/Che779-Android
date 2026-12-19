@@ -106,15 +106,32 @@ final class MemoryEditorDialog {
 		root.addView(content);
 		ScrollView sv = new ScrollView(a);
 		sv.addView(root);
-		Dialog d = new Dialog(a);
+		final Dialog d = new Dialog(a);
 		d.requestWindowFeature(Window.FEATURE_NO_TITLE);
 		d.setContentView(sv);
+		d.setCanceledOnTouchOutside(false);
 		Window w = d.getWindow();
 		if (w != null) {
 			w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+			int maxH = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.5f);
 			w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 			w.setGravity(Gravity.BOTTOM);
+			// không chắn game: chạm ở phía trên vẫn đi vào game, để đổi số rồi Lọc lại
+			w.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
+			w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+			w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+			sv.setMinimumHeight(0);
+			root.measure(View.MeasureSpec.makeMeasureSpec(a.getResources().getDisplayMetrics().widthPixels,
+					View.MeasureSpec.AT_MOST), View.MeasureSpec.UNSPECIFIED);
+			if (root.getMeasuredHeight() > maxH) {
+				w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, maxH);
+			}
 		}
+		TextView x = text(a, "Đóng", 13, DIM, false);
+		x.setPadding(dp(a, 8), dp(a, 6), dp(a, 8), dp(a, 6));
+		x.setOnClickListener(v -> d.dismiss());
+		root.addView(x, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+				ViewGroup.LayoutParams.WRAP_CONTENT));
 		return d;
 	}
 
@@ -186,7 +203,8 @@ final class MemoryEditorDialog {
 		editCard.addView(bEdit, el);
 		col.addView(editCard);
 
-		TextView tip = text(a, "Mẹo: đổi số trong game, quay lại bấm Lọc lại với số mới. Kết quả còn ít dần rồi mới sửa. "
+		TextView tip = text(a, "Mẹo: bảng này không chắn game. Tìm số hiện tại, chơi để số đổi (chạm vào game phía trên), nhập số mới rồi bấm Lọc lại; "
+				+ "lặp lại tới khi còn ít vị trí thì Sửa. "
 				+ "Dữ liệu được chụp tự động trước khi sửa.", 13, SKY, false);
 		tip.setBackground(shape(a, SKY_BG, 14, 0));
 		tip.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));

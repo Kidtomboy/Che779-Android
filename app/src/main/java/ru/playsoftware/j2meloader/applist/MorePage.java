@@ -76,6 +76,16 @@ final class MorePage {
 				"pref_tool_dock", true);
 		bool(g, R.drawable.tki_layers, "Mỗi game một cửa sổ nổi", "Từ 2 tab trở lên, tối đa 3 cửa sổ cùng lúc",
 				"pref_multi_float", true);
+		SessionRows.settingRow(c, g, R.drawable.tki_window, "Số cửa sổ nổi tối đa", "Game vượt quá số này gộp lưới vào cửa sổ cuối",
+				String.valueOf(floatMax()), () -> new AlertDialog.Builder(activity)
+						.setTitle("Số cửa sổ nổi tối đa")
+						.setSingleChoiceItems(new String[]{"2", "3", "4"}, floatMax() - 2, (d, which) -> {
+							sp.edit().putString("pref_multi_float_max", String.valueOf(which + 2)).apply();
+							d.dismiss();
+							build();
+						})
+						.setNegativeButton(android.R.string.cancel, null)
+						.show());
 		SessionRows.switchRow(c, g, R.drawable.tki_download, "Bong bóng", "Kích thước, độ mờ, chỉ hiện khi treo",
 				sp.getBoolean("pref_bubble_enabled", true), (b, on) -> {
 					sp.edit().putBoolean("pref_bubble_enabled", on).apply();
@@ -171,6 +181,14 @@ final class MorePage {
 			}
 		}
 		return "";
+	}
+
+	private int floatMax() {
+		try {
+			return Math.max(2, Math.min(4, Integer.parseInt(sp.getString("pref_multi_float_max", "3"))));
+		} catch (Exception e) {
+			return 3;
+		}
 	}
 
 	private void chooseList(String title, int entriesRes, int valuesRes, final String key, String def) {
