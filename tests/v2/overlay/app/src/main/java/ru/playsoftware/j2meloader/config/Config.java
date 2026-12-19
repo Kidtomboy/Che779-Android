@@ -132,6 +132,12 @@ public class Config {
 	}
 
 	public static void startApp(Context context, String name, String path, boolean showSettings, String arguments) {
+		startApp(context, name, path, showSettings, arguments, false);
+	}
+
+	/** {@code isolated}: chạy trong tiến trình riêng (chế độ Cô lập); cũng bật nếu người dùng chọn "mỗi game một tiến trình". */
+	public static void startApp(Context context, String name, String path, boolean showSettings, String arguments,
+								boolean isolated) {
 		File appDir = new File(path);
 		String workDir = appDir.getParentFile().getParent();
 		File file = new File(workDir + Config.MIDLET_CONFIGS_DIR + appDir.getName());
@@ -140,10 +146,10 @@ public class Config {
 					context, ConfigActivity.class);
 			intent.putExtra(KEY_MIDLET_NAME, name);
 			intent.putExtra(KEY_START_ARGUMENTS, arguments);
+			intent.putExtra(javax.microedition.shell.IsoSlots.EXTRA_ISOLATED, isolated);
 			context.startActivity(intent);
 		} else {
-			Intent intent = new Intent(Intent.ACTION_DEFAULT, Uri.parse(path),
-					context, MicroActivity.class);
+			Intent intent = javax.microedition.shell.IsoSlots.launchIntent(context, Uri.parse(path), isolated);
 			intent.putExtra(KEY_MIDLET_NAME, name);
 			intent.putExtra(KEY_START_ARGUMENTS, arguments);
 			context.startActivity(intent);

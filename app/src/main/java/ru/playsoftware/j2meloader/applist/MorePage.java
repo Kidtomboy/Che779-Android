@@ -81,6 +81,8 @@ final class MorePage {
 								android.net.Uri.parse("package:" + activity.getPackageName())));
 					}
 				});
+		bool(g, R.drawable.tki_layers, "Mỗi game một tiến trình riêng", "Tối đa 3 game cô lập, tốn thêm RAM",
+				javax.microedition.shell.IsoSlots.PREF_ISOLATE_ALL, false);
 		SessionRows.settingRow(c, g, R.drawable.tki_lock, "Mức ẩn", "Tắt · Mềm · Kín · Ẩn hoàn toàn",
 				choiceLabel(R.array.pref_hide_entries, R.array.pref_hide_values, "pref_hide_level", "0"),
 				() -> chooseList("Mức ẩn", R.array.pref_hide_entries, R.array.pref_hide_values, "pref_hide_level", "0"));

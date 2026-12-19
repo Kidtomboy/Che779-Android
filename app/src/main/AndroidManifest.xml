@@ -152,6 +152,42 @@
             android:name="javax.microedition.shell.BubbleService"
             android:exported="false"
             android:process=":midlet" />
+        <activity
+            android:name="javax.microedition.shell.MicroActivityIso1"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.iso1"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+            android:process=":midlet1" />
+        <service
+            android:name="javax.microedition.shell.BubbleServiceIso1"
+            android:exported="false"
+            android:process=":midlet1" />
+        <activity
+            android:name="javax.microedition.shell.MicroActivityIso2"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.iso2"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+            android:process=":midlet2" />
+        <service
+            android:name="javax.microedition.shell.BubbleServiceIso2"
+            android:exported="false"
+            android:process=":midlet2" />
+        <activity
+            android:name="javax.microedition.shell.MicroActivityIso3"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.iso3"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+            android:process=":midlet3" />
+        <service
+            android:name="javax.microedition.shell.BubbleServiceIso3"
+            android:exported="false"
+            android:process=":midlet3" />
         <activity android:name=".settings.SettingsActivity"
             android:exported="false">
             <intent-filter>

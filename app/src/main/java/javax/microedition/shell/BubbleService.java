@@ -27,7 +27,9 @@ import ru.playsoftware.j2meloader.R;
 
 public class BubbleService extends Service {
 	private static final String CHANNEL = "che779_bubble";
-	private static final int ID = 779;
+	private static int notifId() {
+		return 779 + IsoSlots.current();
+	}
 	static final String ACTION_MODE = "com.che779.emulator.action.MODE";
 	static final String ACTION_STOP = "com.che779.emulator.action.STOP";
 	static final String ACTION_CLOSE = "com.che779.emulator.action.CLOSE_TASK";
@@ -81,9 +83,13 @@ public class BubbleService extends Service {
 
 	/** Asks the game process to stop completely (used by the main menu "Thoát"). */
 	public static void quitGames(Context c) {
-		try {
-			c.startService(new Intent(c, BubbleService.class).setAction(ACTION_STOP));
-		} catch (Exception ignored) {
+		for (int slot = 0; slot <= IsoSlots.COUNT; slot++) {
+			try {
+				if (slot == 0 || IsoSlots.alive(c, slot)) {
+					c.startService(new Intent(c, IsoSlots.service(slot)).setAction(ACTION_STOP));
+				}
+			} catch (Exception ignored) {
+			}
 		}
 	}
 
@@ -92,14 +98,14 @@ public class BubbleService extends Service {
 		try {
 			NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
 			if (nm != null && Session.count() > 0) {
-				nm.notify(ID, build(c, ContextHolder.getActivity() != null ? ContextHolder.getActivity().powerMode() : 0));
+				nm.notify(notifId(), build(c, ContextHolder.getActivity() != null ? ContextHolder.getActivity().powerMode() : 0));
 			}
 		} catch (Exception ignored) {
 		}
 	}
 
 	private static PendingIntent action(Context c, String action, int code) {
-		Intent i = new Intent(c, BubbleService.class).setAction(action);
+		Intent i = new Intent(c, IsoSlots.service(IsoSlots.current())).setAction(action);
 		int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
 		return PendingIntent.getService(c, code, i, flags);
 	}
@@ -163,7 +169,7 @@ public class BubbleService extends Service {
 			mode = (mode + 1) % MicroActivity.POWER_NAMES.length;
 			a.cyclePowerMode();
 		}
-		startForeground(ID, build(this, mode));
+		startForeground(notifId(), build(this, mode));
 		tick.removeCallbacks(tickTask);
 		tick.postDelayed(tickTask, intervalMs(this));
 		return START_NOT_STICKY;

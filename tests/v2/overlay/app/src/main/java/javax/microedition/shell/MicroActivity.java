@@ -164,7 +164,7 @@ public class MicroActivity extends AppCompatActivity {
 		memoryGuard.start();
 		if (sp.getBoolean("pref_bubble_enabled", true) && FloatingController.canDraw(this)) {
 			try {
-				Intent svc = new Intent(this, BubbleService.class);
+				Intent svc = new Intent(this, IsoSlots.service(IsoSlots.current()));
 				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 					startForegroundService(svc);
 				} else {
@@ -1755,7 +1755,7 @@ public class MicroActivity extends AppCompatActivity {
 		return new FloatingController.Callbacks() {
 				@Override
 				public void onDock() {
-					Intent i = new Intent(getApplicationContext(), MicroActivity.class);
+					Intent i = new Intent(getApplicationContext(), IsoSlots.activity(IsoSlots.current()));
 					i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
 					startActivity(i);
 				}
@@ -1912,7 +1912,7 @@ public class MicroActivity extends AppCompatActivity {
 		}
 		floating = true;
 		try {
-			Intent svc = new Intent(this, BubbleService.class);
+			Intent svc = new Intent(this, IsoSlots.service(IsoSlots.current()));
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 				startForegroundService(svc);
 			} else {
@@ -2499,7 +2499,7 @@ public class MicroActivity extends AppCompatActivity {
 		hideSoftInput();
 		hideKeypad();
 		try {
-			stopService(new Intent(this, BubbleService.class));
+			stopService(new Intent(this, IsoSlots.service(IsoSlots.current())));
 		} catch (Exception ignored) {
 		}
 		for (Session t : new java.util.ArrayList<>(tabs)) {
@@ -3289,7 +3289,7 @@ public class MicroActivity extends AppCompatActivity {
 		}
 		fcd.hide();
 		try {
-			stopService(new Intent(this, BubbleService.class));
+			stopService(new Intent(this, IsoSlots.service(IsoSlots.current())));
 		} catch (Exception ignored) {
 		}
 		binding = null;

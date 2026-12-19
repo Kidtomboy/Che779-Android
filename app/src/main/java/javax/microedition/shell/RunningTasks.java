@@ -4,7 +4,6 @@
  */
 package javax.microedition.shell;
 
-import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.SystemClock;
@@ -16,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class RunningTasks {
-	private static final String FILE = "running_tasks.txt";
 
 	public static final class Task {
 		public final int id;
@@ -26,6 +24,8 @@ public final class RunningTasks {
 		public final boolean locked;
 		public final boolean online;
 		public final String appPath;
+		/** 0 là tiến trình chính, 1 đến IsoSlots.COUNT là tiến trình cô lập. */
+		public int slot;
 
 		Task(int id, String name, long startedAt, com.che779.core.SessionState state, boolean locked, boolean online, String appPath) {
 			this.id = id;
@@ -50,8 +50,13 @@ public final class RunningTasks {
 
 	/** Mở lại màn hình game và chọn đúng tab. Tiến trình game phải còn sống. */
 	public static void openTab(Context c, int id) {
+		openTab(c, 0, id);
+	}
+
+	/** Mở lại màn hình game của tiến trình {@code slot} và chọn đúng tab. */
+	public static void openTab(Context c, int slot, int id) {
 		try {
-			Intent i = new Intent(c, MicroActivity.class);
+			Intent i = new Intent(c, IsoSlots.activity(slot));
 			i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
 			i.putExtra(EXTRA_OPEN_TAB, id);
 			c.startActivity(i);
@@ -66,8 +71,9 @@ public final class RunningTasks {
 		try {
 			TaskCore.syncNames();
 			String text = com.che779.core.SessionCodec.encode(TaskCore.STORE.snapshot());
-			File f = new File(c.getFilesDir(), FILE);
-			File tmp = new File(c.getFilesDir(), FILE + ".tmp");
+			String name = IsoSlots.tasksFile(IsoSlots.current());
+			File f = new File(c.getFilesDir(), name);
+			File tmp = new File(c.getFilesDir(), name + ".tmp");
 			try (FileOutputStream out = new FileOutputStream(tmp)) {
 				out.write(text.getBytes("UTF-8"));
 			}
@@ -82,48 +88,35 @@ public final class RunningTasks {
 	/** Gọi từ tiến trình chính. Trả về rỗng nếu tiến trình game không còn sống. */
 	public static List<Task> read(Context c) {
 		List<Task> list = new ArrayList<>();
-		File f = new File(c.getFilesDir(), FILE);
-		if (!f.exists()) {
-			return list;
-		}
-		if (!gameProcessAlive(c)) {
-			f.delete();
-			return list;
-		}
-		try (java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
-				FileInputStream in = new FileInputStream(f)) {
-			byte[] chunk = new byte[4096];
-			int n;
-			while ((n = in.read(chunk)) > 0) {
-				buf.write(chunk, 0, n);
+		for (int slot = 0; slot <= IsoSlots.COUNT; slot++) {
+			File f = new File(c.getFilesDir(), IsoSlots.tasksFile(slot));
+			if (!f.exists()) {
+				continue;
 			}
-			for (com.che779.core.SessionInfo i : com.che779.core.SessionCodec.decode(buf.toString("UTF-8"))) {
-				list.add(new Task(i.id, i.name, i.startedAt, i.state, i.locked, i.online, i.appPath));
+			if (!IsoSlots.alive(c, slot)) {
+				f.delete();
+				continue;
 			}
-		} catch (Exception ignored) {
+			try (java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+					FileInputStream in = new FileInputStream(f)) {
+				byte[] chunk = new byte[4096];
+				int n;
+				while ((n = in.read(chunk)) > 0) {
+					buf.write(chunk, 0, n);
+				}
+				for (com.che779.core.SessionInfo i : com.che779.core.SessionCodec.decode(buf.toString("UTF-8"))) {
+					Task t = new Task(i.id, i.name, i.startedAt, i.state, i.locked, i.online, i.appPath);
+					t.slot = slot;
+					list.add(t);
+				}
+			} catch (Exception ignored) {
+			}
 		}
+		java.util.Collections.sort(list, (a, b) -> Long.compare(a.startedAt, b.startedAt));
 		return list;
 	}
 
-	private static boolean gameProcessAlive(Context c) {
-		try {
-			ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
-			List<ActivityManager.RunningAppProcessInfo> ps = am == null ? null : am.getRunningAppProcesses();
-			if (ps == null) {
-				return true;
-			}
-			for (ActivityManager.RunningAppProcessInfo p : ps) {
-				if (p.processName != null && p.processName.endsWith(":midlet")) {
-					return true;
-				}
-			}
-			return false;
-		} catch (Exception e) {
-			return true;
-		}
-	}
-
-	/** Về màn hình menu, game vẫn chạy nền; quay lại bằng chip Tác vụ ở trang chủ. */
+		/** Về màn hình menu, game vẫn chạy nền; quay lại bằng chip Tác vụ ở trang chủ. */
 	public static void goHome(Context c) {
 		try {
 			Intent i = new Intent(c, ru.playsoftware.j2meloader.MainActivity.class);
@@ -135,11 +128,16 @@ public final class RunningTasks {
 
 	/** id = 0: đóng tất cả. */
 	public static void requestClose(Context c, int id) {
+		requestClose(c, 0, id);
+	}
+
+	/** id = 0: đóng tất cả. */
+	public static void requestClose(Context c, int slot, int id) {
 		try {
 			if (id == 0) {
 				BubbleService.quitGames(c);
 			} else {
-				c.startService(new Intent(c, BubbleService.class).setAction(BubbleService.ACTION_CLOSE).putExtra("id", id));
+				c.startService(new Intent(c, IsoSlots.service(slot)).setAction(BubbleService.ACTION_CLOSE).putExtra("id", id));
 			}
 		} catch (Exception ignored) {
 		}
@@ -147,6 +145,11 @@ public final class RunningTasks {
 
 	/** Gửi lệnh tạm dừng, tiếp tục, khoá hoặc mở khoá tới tiến trình game; cổng lệnh quyết định có làm hay không. */
 	public static void requestCommand(Context c, com.che779.core.CommandType type, int id) {
+		requestCommand(c, type, 0, id);
+	}
+
+	/** Như trên nhưng tới đúng tiến trình {@code slot}. */
+	public static void requestCommand(Context c, com.che779.core.CommandType type, int slot, int id) {
 		String action;
 		switch (type) {
 			case PAUSE:
@@ -165,7 +168,7 @@ public final class RunningTasks {
 				return;
 		}
 		try {
-			c.startService(new Intent(c, BubbleService.class).setAction(action).putExtra("id", id));
+			c.startService(new Intent(c, IsoSlots.service(slot)).setAction(action).putExtra("id", id));
 		} catch (Exception ignored) {
 		}
 	}

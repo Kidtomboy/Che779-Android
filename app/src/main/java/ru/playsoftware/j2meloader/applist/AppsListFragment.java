@@ -450,7 +450,7 @@ public class AppsListFragment extends Fragment {
 		StringBuilder sig = new StringBuilder();
 		sig.append(sessionFilter).append('#');
 		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {
-			sig.append(t.id).append('|').append(t.name).append('|').append(t.state).append('|').append(t.locked)
+			sig.append(t.slot).append(':').append(t.id).append('|').append(t.name).append('|').append(t.state).append('|').append(t.locked)
 					.append('|').append(t.online).append('|').append(t.elapsedMs() / 60000).append(';');
 		}
 		String now = sig.toString();
@@ -494,13 +494,13 @@ public class AppsListFragment extends Fragment {
 	private void pauseOrResumeTask(javax.microedition.shell.RunningTasks.Task t) {
 		com.che779.core.CommandType type = t.state == com.che779.core.SessionState.SLEEPING
 				? com.che779.core.CommandType.RESUME : com.che779.core.CommandType.PAUSE;
-		javax.microedition.shell.RunningTasks.requestCommand(requireContext().getApplicationContext(), type, t.id);
+		javax.microedition.shell.RunningTasks.requestCommand(requireContext().getApplicationContext(), type, t.slot, t.id);
 		uiHandler.postDelayed(this::refreshTasks, 1500);
 	}
 
 	private void lockTask(javax.microedition.shell.RunningTasks.Task t) {
 		com.che779.core.CommandType type = t.locked ? com.che779.core.CommandType.UNLOCK : com.che779.core.CommandType.LOCK;
-		javax.microedition.shell.RunningTasks.requestCommand(requireContext().getApplicationContext(), type, t.id);
+		javax.microedition.shell.RunningTasks.requestCommand(requireContext().getApplicationContext(), type, t.slot, t.id);
 		uiHandler.postDelayed(this::refreshTasks, 1000);
 	}
 
@@ -528,7 +528,7 @@ public class AppsListFragment extends Fragment {
 	}
 
 	private void openTask(javax.microedition.shell.RunningTasks.Task t) {
-		javax.microedition.shell.RunningTasks.openTab(requireContext().getApplicationContext(), t.id);
+		javax.microedition.shell.RunningTasks.openTab(requireContext().getApplicationContext(), t.slot, t.id);
 	}
 
 	private void closeTask(javax.microedition.shell.RunningTasks.Task t) {
@@ -536,7 +536,7 @@ public class AppsListFragment extends Fragment {
 			Toast.makeText(requireContext(), "Tab đã khoá, mở khoá trong game trước khi đóng", Toast.LENGTH_SHORT).show();
 			return;
 		}
-		javax.microedition.shell.RunningTasks.requestClose(requireContext().getApplicationContext(), t.id);
+		javax.microedition.shell.RunningTasks.requestClose(requireContext().getApplicationContext(), t.slot, t.id);
 		uiHandler.postDelayed(this::refreshTasks, 3000);
 	}
 
@@ -561,7 +561,7 @@ public class AppsListFragment extends Fragment {
 				.setPositiveButton(android.R.string.ok, (d, w) -> {
 					Context app = requireContext().getApplicationContext();
 					for (javax.microedition.shell.RunningTasks.Task t : todo) {
-						javax.microedition.shell.RunningTasks.requestClose(app, t.id);
+						javax.microedition.shell.RunningTasks.requestClose(app, t.slot, t.id);
 					}
 					uiHandler.postDelayed(this::refreshTasks, 3000);
 				})
@@ -577,7 +577,7 @@ public class AppsListFragment extends Fragment {
 			for (android.app.ActivityManager.AppTask t : am.getAppTasks()) {
 				android.app.ActivityManager.RecentTaskInfo info = t.getTaskInfo();
 				if (info.baseIntent != null && info.baseIntent.getComponent() != null
-						&& info.baseIntent.getComponent().getClassName().endsWith("MicroActivity")) {
+						&& info.baseIntent.getComponent().getClassName().contains("MicroActivity")) {
 					t.moveToFront();
 					return;
 				}
@@ -662,6 +662,8 @@ public class AppsListFragment extends Fragment {
 				() -> Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), false));
 		sheet.tile(R.drawable.tki_sun, "Cấu hình", false, false,
 				() -> Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), true));
+		sheet.tile(R.drawable.tki_layers, "Cô lập", false, false,
+				() -> Config.startApp(requireActivity(), item.getTitle(), item.getPathExt(), false, null, true));
 		sheet.tile(R.drawable.tki_save, "Lưu dữ liệu", false, false, () -> showSnapshotsSheet(item));
 		sheet.tile(R.drawable.tki_star, pinned ? "Bỏ ghim" : "Ghim", false, false, () -> togglePin(item));
 		sheet.tile(R.drawable.tki_pen, "Đổi tên", false, false, () -> alertRename(index));
