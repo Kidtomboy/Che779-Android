@@ -366,6 +366,20 @@ public class AppsListFragment extends Fragment {
 				() -> startActivity(new Intent(activity, ru.playsoftware.j2meloader.GuideActivity.class)));
 		binding.toolsBox.addView(SessionRows.pair(ctx, proxy, profiles));
 		binding.toolsBox.addView(SessionRows.pair(ctx, zip, guide));
+		View macro = SessionRows.toolCard(ctx, R.drawable.tki_info, "Macro",
+				"Ghi và phát lại phím, cảm ứng", "game online: cảnh báo", R.color.tk_sand,
+				() -> toolHint("Macro", "Mở trong game: thanh công cụ nổi, nút Macro. Ghi phím và chạm màn hình, sửa từng bước, phát lại. Game online có thể coi là gian lận, hãy cân nhắc."));
+		View speed = SessionRows.toolCard(ctx, R.drawable.tki_info, "Tốc độ giả lập",
+				"Nhanh hoặc chậm hơn cho game", "offline", R.color.tk_sky,
+				() -> toolHint("Tốc độ giả lập", "Mở trong game: thanh công cụ nổi, nút Tốc độ. Chỉ có tác dụng với game đã cài bằng bản có hỗ trợ; game cũ cần Cài lại."));
+		View mem = SessionRows.toolCard(ctx, R.drawable.tki_info, "Sửa bộ nhớ",
+				"Tìm và đổi giá trị đang chạy", "chỉ offline", R.color.tk_rose,
+				() -> toolHint("Sửa bộ nhớ", "Mở trong game: thanh công cụ nổi, nút Bộ nhớ. Nhập giá trị, quay lại game cho nó đổi, rồi lọc tiếp bằng giá trị mới. Không dùng cho game online."));
+		View keys = SessionRows.toolCard(ctx, R.drawable.tki_info, "Đồng bộ phím",
+				"Dùng chung bố trí phím giữa các tab", null, 0,
+				() -> toolHint("Đồng bộ phím", "Mở trong game: Menu, Đồng bộ phím, chọn các tab muốn dùng chung bố trí phím."));
+		binding.toolsBox.addView(SessionRows.pair(ctx, macro, speed));
+		binding.toolsBox.addView(SessionRows.pair(ctx, mem, keys));
 		binding.toolsBox.addView(SessionRows.sectionLabel(ctx, "NHẬT KÝ"));
 		LinearLayout g = SessionRows.group(ctx);
 		SessionRows.settingRow(ctx, g, R.drawable.tki_download, "Lưu nhật ký lỗi", "Ghi nhật ký ra file để gửi khi báo lỗi",
@@ -380,6 +394,34 @@ public class AppsListFragment extends Fragment {
 		SessionRows.settingRow(ctx, g, R.drawable.tki_info, "Giới thiệu", "Phiên bản và thông tin ứng dụng", null,
 				() -> new AboutDialogFragment().show(getChildFragmentManager(), "about"));
 		binding.toolsBox.addView(g);
+		binding.toolsBox.addView(SessionRows.sectionLabel(ctx, "KHI CÓ SỰ CỐ"));
+		LinearLayout h = SessionRows.group(ctx);
+		SessionRows.settingRow(ctx, h, R.drawable.tki_info, "Game thoát ngoài ý muốn",
+				"Mở lại game từ Thư viện, hoặc lưu nhật ký để gửi khi báo lỗi", "Nhật ký", () -> {
+					try {
+						LogUtils.writeLog();
+						Toast.makeText(activity, R.string.log_saved, Toast.LENGTH_SHORT).show();
+					} catch (IOException e) {
+						Toast.makeText(activity, R.string.error, Toast.LENGTH_SHORT).show();
+					}
+				});
+		SessionRows.settingRow(ctx, h, R.drawable.tki_info, "Game không phản hồi",
+				"Trong game: Menu, Tab, Khởi động lại tab. Hoặc đóng phiên ở trang Phiên", "Phiên",
+				() -> showPage(PAGE_SESSIONS));
+		SessionRows.settingRow(ctx, h, R.drawable.tki_share, "Mất kết nối mạng",
+				"Kiểm tra mạng, hoặc đổi sang proxy khác", "Proxy", () -> startActivity(
+						new Intent(activity, javax.microedition.shell.ProxyManagerActivity.class)));
+		SessionRows.settingRow(ctx, h, R.drawable.tki_info, "Bộ nhớ còn thấp",
+				"Đóng bớt phiên không dùng để hệ thống không tắt game", "Phiên",
+				() -> showPage(PAGE_SESSIONS));
+		SessionRows.settingRow(ctx, h, R.drawable.tki_download, "Không đọc được game",
+				"Chọn lại file .jar hoặc .jad, hoặc nhập từ ZIP", "Chọn file", this::showAddSheet);
+		binding.toolsBox.addView(h);
+	}
+
+	private void toolHint(String title, String msg) {
+		new AlertDialog.Builder(requireActivity()).setTitle(title).setMessage(msg)
+				.setPositiveButton(android.R.string.ok, null).show();
 	}
 
 	private void setSessionFilter(int f) {
