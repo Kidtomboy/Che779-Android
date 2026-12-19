@@ -2,12 +2,13 @@
 
 Chỉ ghi những gì **phiên bản hiện tại** có. Lịch sử các bản trước không còn được lưu ở đây.
 
-## [1.4.0] — Đang phát triển (chưa phát hành, chưa build bản phát hành)
+## [1.4.1] — Đang phát triển (chưa kiểm chứng trên máy thật)
 
 - Giao diện mới theo bản mẫu: Thư viện, Phiên, Công cụ, Khác; thanh trên game, bảng nhanh, hộp "Rời khỏi game" ba lựa chọn, bong bóng có danh sách phiên.
 - Chế độ Cô lập (mỗi game một tiến trình riêng, tối đa 3) và nhiều cửa sổ nổi (mỗi game một cửa sổ, tối đa 3).
 - Thanh công cụ nổi trong game (Macro, Bộ nhớ, Tốc độ); proxy có Thêm/Sửa/Xóa từng dòng.
 - Danh sách phiên giữ được khi về menu (nhịp sống 4 giây); game được xếp Online ngay khi bắt đầu thử mạng.
+- Macro cảm ứng và sửa macro; sửa bộ nhớ không chắn game; menu gom thư mục; giới hạn số cửa sổ nổi; hộp chẩn đoán tiến trình bị tắt.
 - Chưa làm lại: màn cấu hình game, trang Macro riêng, bàn phím ảo, màn hình chính V2, tải cập nhật trong app.
 
 Chưa kiểm chứng trên máy thật (`NOT_RUN`). Lát cắt đầu của bản 1.4.0:
