@@ -156,6 +156,24 @@ public class ProxyManagerActivity extends Activity {
 		root.setPadding(dp(14), dp(10), dp(14), dp(10));
 		root.setBackgroundColor(0xFF14171A);
 
+		LinearLayout head = row();
+		head.setGravity(Gravity.CENTER_VERTICAL);
+		TextView back = new TextView(this);
+		back.setText("←");
+		back.setTextSize(20);
+		back.setTextColor(TEXT);
+		back.setPadding(dp(4), dp(4), dp(14), dp(4));
+		back.setOnClickListener(v -> finish());
+		TextView ttl = new TextView(this);
+		ttl.setText("Quản lý proxy");
+		ttl.setTextSize(18);
+		ttl.setTypeface(null, android.graphics.Typeface.BOLD);
+		ttl.setTextColor(TEXT);
+		head.addView(back);
+		head.addView(ttl);
+		head.setPadding(0, 0, 0, dp(8));
+		root.addView(head);
+
 		LinearLayout r1 = row();
 		chips = new TextView[FILTERS.length];
 		for (int i = 0; i < FILTERS.length; i++) {
