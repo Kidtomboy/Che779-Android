@@ -135,14 +135,14 @@ public class BubbleService extends Service {
 		PendingIntent open = PendingIntent.getActivity(c, 9, home,
 				PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
 		b.setSmallIcon(R.mipmap.ic_launcher)
-				.setContentTitle("Che779 · tác vụ")
+				.setContentTitle(live.size() + " phiên đang chạy")
 				.setContentText(text)
 				.setContentIntent(open)
 				.setStyle(inbox.setSummaryText(text))
 				.setOngoing(true)
-				.addAction(R.mipmap.ic_launcher, "Chế độ", action(c, ACTION_MODE, 1))
-				.addAction(R.mipmap.ic_launcher, "\u23F1 " + time, action(c, ACTION_TIME, 3))
-				.addAction(R.mipmap.ic_launcher, "Dừng", action(c, ACTION_STOP, 2));
+				.addAction(R.mipmap.ic_launcher, "Mở menu", open)
+				.addAction(R.mipmap.ic_launcher, "Chế độ pin", action(c, ACTION_MODE, 1))
+				.addAction(R.mipmap.ic_launcher, "Dừng hết", action(c, ACTION_STOP, 2));
 		return b.build();
 	}
 
