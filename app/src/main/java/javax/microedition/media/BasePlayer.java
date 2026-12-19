@@ -36,6 +36,7 @@ public class BasePlayer implements Player, VolumeControl, PanControl {
 
 	public BasePlayer() {
 		state = UNREALIZED;
+		GameAudio.register(this);
 
 		mute = false;
 		level = 100;
@@ -71,6 +72,9 @@ public class BasePlayer implements Player, VolumeControl, PanControl {
 
 		if (state == STARTED && loopCount != -1) {
 			doStart();
+			if (GameAudio.isMuted()) {
+				refreshVolume();
+			}
 			postEvent(PlayerListener.STARTED, new Long(getMediaTime()));
 		}
 	}
@@ -151,6 +155,9 @@ public class BasePlayer implements Player, VolumeControl, PanControl {
 
 		if (state == PREFETCHED) {
 			doStart();
+			if (GameAudio.isMuted()) {
+				refreshVolume();
+			}
 
 			state = STARTED;
 			postEvent(PlayerListener.STARTED, new Long(getMediaTime()));
@@ -269,10 +276,19 @@ public class BasePlayer implements Player, VolumeControl, PanControl {
 
 	// VolumeControl
 
+	void refreshVolume() {
+		try {
+			if (state != CLOSED) {
+				updateVolume();
+			}
+		} catch (RuntimeException ignored) {
+		}
+	}
+
 	private void updateVolume() {
 		float left, right;
 
-		if (mute) {
+		if (mute || GameAudio.isMuted()) {
 			left = right = 0;
 		} else {
 			if (level == 100) {

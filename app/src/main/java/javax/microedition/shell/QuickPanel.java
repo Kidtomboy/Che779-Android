@@ -56,6 +56,13 @@ final class QuickPanel {
 
 		boolean online();
 
+		default boolean soundOn() {
+			return true;
+		}
+
+		default void toggleSound() {
+		}
+
 		void speed();
 
 		void screenshot();
@@ -286,6 +293,7 @@ final class QuickPanel {
 	private void buildTools(LinearLayout root) {
 		tiles.clear();
 		tile(R.drawable.tki_speed, "Tốc độ", host.speedText(), false, true, host::speed);
+		tile(R.drawable.tki_record, "Âm thanh", host.soundOn() ? "bật" : "đã tắt", !host.soundOn(), true, host::toggleSound);
 		tile(R.drawable.tki_camera, "Chụp ảnh", null, false, true, host::screenshot);
 		tile(R.drawable.tki_battery, "Pin", host.powerText(), false, true, host::power);
 		tile(R.drawable.tki_sort, "Giới hạn FPS", null, false, true, host::fps);

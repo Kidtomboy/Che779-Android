@@ -2827,6 +2827,16 @@ public class MicroActivity extends AppCompatActivity {
 			}
 
 			@Override
+			public boolean soundOn() {
+				return !javax.microedition.media.GameAudio.muted();
+			}
+
+			@Override
+			public void toggleSound() {
+				javax.microedition.media.GameAudio.setMuted(!javax.microedition.media.GameAudio.muted());
+			}
+
+			@Override
 			public boolean online() {
 				Session a = Session.active();
 				return a != null && a.isOnline();
