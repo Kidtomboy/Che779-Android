@@ -103,7 +103,11 @@ public class MicroActivity extends AppCompatActivity {
 	private final java.util.ArrayList<Session> tabs = new java.util.ArrayList<>();
 	private TabBar tabBar;
 	private boolean gridMode;
-	private GridPanel gridPanel;
+	private final java.util.ArrayList<GridPanel> panels = new java.util.ArrayList<>();
+	private final java.util.HashMap<GridPanel, ViewGroup> panelHost = new java.util.HashMap<>();
+	private final java.util.HashMap<GridPanel, java.util.List<Session>> panelSessions = new java.util.HashMap<>();
+	private boolean multiWin;
+	private boolean preGrid;
 	private BottomBar bottomBar;
 	private boolean gridVkOn = false;
 	private boolean floating;
@@ -652,7 +656,9 @@ public class MicroActivity extends AppCompatActivity {
 		inputMethodManager = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
 		refreshTabBar();
 		saveTabs();
-		if (gridMode) {
+		if (multiWin) {
+			resyncMulti();
+		} else if (gridMode) {
 			rebuildGrid();
 		}
 		showInAppBubble();
@@ -1168,7 +1174,11 @@ public class MicroActivity extends AppCompatActivity {
 					Session.setActive(neighbour);
 					attachVk(neighbour);
 				}
-				rebuildGrid();
+				if (multiWin) {
+					resyncMulti();
+				} else {
+					rebuildGrid();
+				}
 				refreshTabBar();
 				return;
 			}
@@ -1392,18 +1402,24 @@ public class MicroActivity extends AppCompatActivity {
 		gridMode = true;
 		Session.grid = true;
 		host().removeAllViews();
-		gridPanel = new GridPanel(this, this::focusGrid);
+		GridPanel gp = new GridPanel(this, this::focusGrid);
+		panels.clear();
+		panelHost.clear();
+		panelSessions.clear();
+		panels.add(gp);
+		panelHost.put(gp, host());
+		panelSessions.put(gp, tabs);
 		bottomBar.setGridMode(true, Session.syncKeys);
 		if (gridLayoutL != null) {
 			host().removeOnLayoutChangeListener(gridLayoutL);
 		}
 		gridLayoutL = (v, l, t, r, b, ol, ot, or2, ob) -> {
-			if (gridPanel != null && gridPanel.sizeChanged(r - l, b - t)) {
+			if (!multiWin && !panels.isEmpty() && panels.get(0).sizeChanged(r - l, b - t)) {
 				rebuildGrid(); // khung đổi cỡ (cửa sổ nổi, xoay màn hình): xếp lại ô
 			}
 		};
 		host().addOnLayoutChangeListener(gridLayoutL);
-		host().addView(gridPanel, new android.widget.FrameLayout.LayoutParams(
+		host().addView(gp, new android.widget.FrameLayout.LayoutParams(
 				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 		LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) binding.toolbar.getLayoutParams();
 		lp.height = 0;
@@ -1451,13 +1467,23 @@ public class MicroActivity extends AppCompatActivity {
 
 	private void rebuildGrid() {
 		host().post(() -> {
-			if (!gridMode || gridPanel == null) {
+			if (!gridMode || panels.isEmpty()) {
 				return;
 			}
-			ViewGroup h = host();
-			gridPanel.setFill(boolPref("pref_fill_grid", R.bool.default_fill_grid), aspectOf());
-			gridPanel.setFit(floating);
-			gridPanel.rebuild(tabs, Session.active(), h.getWidth(), h.getHeight());
+			for (GridPanel p : new java.util.ArrayList<>(panels)) {
+				ViewGroup h = panelHost.get(p);
+				if (h == null) {
+					continue;
+				}
+				if (multiWin) {
+					p.setFill(true, aspectOf());
+					p.setFit(false);
+				} else {
+					p.setFill(boolPref("pref_fill_grid", R.bool.default_fill_grid), aspectOf());
+					p.setFit(floating);
+				}
+				p.rebuild(panelSessions.get(p), Session.active(), h.getWidth(), h.getHeight());
+			}
 		});
 	}
 
@@ -1474,8 +1500,8 @@ public class MicroActivity extends AppCompatActivity {
 			s.microLoader.applyDisplayConfiguration();
 		}
 		attachVk(s);
-		if (gridPanel != null) {
-			gridPanel.setActive(s);
+		for (GridPanel p : panels) {
+			p.setActive(s);
 		}
 		Displayable d = s.current;
 		if (d != null) {
@@ -1497,11 +1523,13 @@ public class MicroActivity extends AppCompatActivity {
 			Toast.makeText(this, "Đã tắt đồng bộ tab khi rời dạng lưới", Toast.LENGTH_SHORT).show();
 		}
 		Session act = Session.active();
-		if (gridPanel != null) {
-			gridPanel.detachAll();
+		for (GridPanel p : panels) {
+			p.detachAll();
 		}
 		host().removeAllViews();
-		gridPanel = null;
+		panels.clear();
+		panelHost.clear();
+		panelSessions.clear();
 		bottomBar.setGridMode(false, false);
 		for (Session o : tabs) {
 			if (o != act) {
@@ -1602,7 +1630,118 @@ public class MicroActivity extends AppCompatActivity {
 		return floating ? FloatingController.get(this).host() : binding.displayableContainer;
 	}
 
+	private boolean multiWanted() {
+		return tabs.size() >= 2 && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pref_multi_float", true);
+	}
+
+	/** Mỗi game một cửa sổ nổi riêng (tối đa 3; game thừa gộp lưới vào cửa sổ cuối). */
+	private void enterMulti() {
+		if (multiWin || tabs.size() < 2) {
+			return;
+		}
+		multiWin = true;
+		FloatingController.setMulti(true);
+		preGrid = gridMode;
+		if (!gridMode) {
+			gridMode = true;
+			Session.grid = true;
+		}
+		buildMultiWindows();
+	}
+
+	private void buildMultiWindows() {
+		FloatingController main = FloatingController.get(this);
+		for (GridPanel p : panels) {
+			p.detachAll();
+		}
+		for (ViewGroup h : panelHost.values()) {
+			h.removeAllViews();
+		}
+		main.host().removeAllViews();
+		panels.clear();
+		panelHost.clear();
+		panelSessions.clear();
+		int n = tabs.size();
+		int wins = Math.min(n, 3);
+		java.util.LinkedHashMap<Integer, FloatingController.Callbacks> extras = new java.util.LinkedHashMap<>();
+		for (int i = 0; i < wins; i++) {
+			java.util.List<Session> sub = i < wins - 1
+					? java.util.Collections.singletonList(tabs.get(i)) : new java.util.ArrayList<>(tabs.subList(i, n));
+			FloatingController fc = i == 0 ? main : FloatingController.window(this, i);
+			ViewGroup h = fc.host();
+			GridPanel gp = new GridPanel(this, this::focusGrid);
+			h.removeAllViews();
+			h.addView(gp, new android.widget.FrameLayout.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+			panels.add(gp);
+			panelHost.put(gp, h);
+			panelSessions.put(gp, sub);
+			FloatingController.Callbacks cb = floatCallbacksFor(tabs.get(i));
+			if (i == 0) {
+				main.setCallbacks(cb);
+			} else {
+				extras.put(i, cb);
+			}
+			fc.setLabel(TaskCore.displayName(tabs.get(i)));
+		}
+		FloatingController.setExtras(extras);
+		rebuildGrid();
+	}
+
+	/** Khi tab thêm hoặc bớt lúc đang nhiều cửa sổ: dựng lại các cửa sổ. */
+	private void resyncMulti() {
+		if (multiWin) {
+			buildMultiWindows();
+		}
+	}
+
+	/** Rời nhiều cửa sổ về một cửa sổ/màn hình: trả trạng thái lưới như trước khi vào. */
+	private void leaveMultiState() {
+		FloatingController.setExtras(new java.util.HashMap<>());
+		Session act = Session.active();
+		if (preGrid) {
+			gridMode = false;
+			enterGrid();
+			return;
+		}
+		gridMode = false;
+		Session.grid = false;
+		for (Session o : tabs) {
+			if (o != act) {
+				if (o.current != null) {
+					o.current.clearDisplayableView();
+				}
+				detachSession(o);
+			}
+		}
+		if (act != null) {
+			attachVk(act);
+			ViewHandler.postEvent(new SetCurrentEvent(act.current, act.current));
+		}
+		refreshTabBar();
+	}
+
+	private FloatingController.Callbacks floatCallbacksFor(final Session s) {
+		final FloatingController.Callbacks base = floatCallbacks();
+		return (FloatingController.Callbacks) java.lang.reflect.Proxy.newProxyInstance(
+				FloatingController.Callbacks.class.getClassLoader(),
+				new Class<?>[]{FloatingController.Callbacks.class},
+				(proxy, m, args) -> {
+					if (tabs.contains(s) && Session.active() != s) {
+						focusGrid(s);
+					}
+					try {
+						return m.invoke(base, args);
+					} catch (java.lang.reflect.InvocationTargetException e) {
+						throw e.getCause();
+					}
+				});
+	}
+
 	private void updateFloatLabel() {
+		if (multiWin) {
+			return;
+		}
 		if (floating) {
 			Session a = Session.active();
 			FloatingController.get(this).setLabel(
@@ -1790,6 +1929,9 @@ public class MicroActivity extends AppCompatActivity {
 					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 		}
 		fc.show(floatCallbacks());
+		if (multiWanted()) {
+			enterMulti();
+		}
 		updateFloatLabel();
 	}
 
@@ -1799,11 +1941,29 @@ public class MicroActivity extends AppCompatActivity {
 			return false;
 		}
 		FloatingController fc = FloatingController.get(this);
+		boolean wasMulti = multiWin;
+		if (wasMulti) {
+			for (GridPanel p : panels) {
+				p.detachAll();
+			}
+			for (ViewGroup h : panelHost.values()) {
+				h.removeAllViews();
+			}
+			panels.clear();
+			panelHost.clear();
+			panelSessions.clear();
+			multiWin = false;
+			FloatingController.setMulti(false);
+		}
 		android.view.View content = fc.host().getChildCount() > 0 ? fc.host().getChildAt(0) : null;
 		fc.host().removeAllViews();
 		fc.hide();
 		floating = false;
 		binding.displayableContainer.removeAllViews();
+		if (wasMulti) {
+			content = null;
+			leaveMultiState();
+		}
 		if (content != null) {
 			binding.displayableContainer.addView(content, new android.widget.FrameLayout.LayoutParams(
 					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -1835,6 +1995,7 @@ public class MicroActivity extends AppCompatActivity {
 			}
 		}
 		visible = true;
+		refreshToolDock();
 		TaskCore.setForeground(true);
 		TaskCore.STORE.addListener(pauseListener);
 		updatePauseCover();
@@ -1996,11 +2157,13 @@ public class MicroActivity extends AppCompatActivity {
 				if (prev != null && prev != displayable) {
 					prev.clearDisplayableView();
 				}
-				if (gridPanel != null) {
-					gridPanel.show(fs);
-					if (gridPanel.needsRelayout(aspectOf())) {
-						rebuildGrid();
-					}
+				boolean relayout = false;
+				for (GridPanel p : panels) {
+					p.show(fs);
+					relayout |= p.needsRelayout(aspectOf());
+				}
+				if (relayout) {
+					rebuildGrid();
 				}
 			});
 		} else if (s == Session.active()) {
@@ -2230,6 +2393,43 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	private MacroPanel macroPanel;
+	private ToolDock toolDock;
+
+	/** Hiện hoặc ẩn thanh công cụ nổi theo tuỳ chọn; thanh luôn còn đó dù đã đóng macro hay bộ nhớ. */
+	private void refreshToolDock() {
+		if (binding == null) {
+			return;
+		}
+		SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
+		if (!sp.getBoolean(ToolDock.PREF_ON, true) || floating) {
+			if (toolDock != null) {
+				toolDock.detach();
+			}
+			return;
+		}
+		if (toolDock == null) {
+			toolDock = new ToolDock(this, sp, new ToolDock.Host() {
+				@Override
+				public void macro() {
+					showMacroMenu();
+				}
+
+				@Override
+				public void memory() {
+					if (!DialogGate.busy()) {
+						MemoryEditorDialog.show(MicroActivity.this);
+					}
+				}
+
+				@Override
+				public void speed() {
+					showSpeedDialog();
+				}
+			});
+		}
+		toolDock.attachTo((ViewGroup) binding.getRoot());
+		toolDock.bringToFront();
+	}
 
 	/** Hiện (hoặc đưa lên trước) cửa sổ nổi nhỏ điều khiển macro. */
 	private void showMacroMenu() {

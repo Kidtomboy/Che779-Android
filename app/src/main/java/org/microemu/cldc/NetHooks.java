@@ -87,10 +87,12 @@ public final class NetHooks {
 
 	/** Opens a TCP connection for a game (direct, through the proxy, with redirects applied). */
 	public static Socket connect(String host, int port) throws IOException {
-		Socket s = connect0(host, port);
 		Session session = Session.current();
 		if (session != null) {
 			session.markOnline();
+		}
+		Socket s = connect0(host, port);
+		if (session != null) {
 			session.track(s);
 		}
 		return s;
@@ -286,10 +288,12 @@ public final class NetHooks {
 
 	/** HTTP(S) connection of a game: redirect applied to the URL, proxy set on the connection. */
 	public static URLConnection open(URL url) throws IOException {
-		URLConnection cn = open0(url);
 		Session session = Session.current();
 		if (session != null) {
 			session.markOnline();
+		}
+		URLConnection cn = open0(url);
+		if (session != null) {
 			session.track(cn);
 		}
 		return cn;

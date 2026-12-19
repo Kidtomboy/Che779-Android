@@ -72,6 +72,10 @@ final class MorePage {
 		g = SessionRows.group(c);
 		bool(g, R.drawable.tki_layers, "Lưới lấp đầy", "Ô co theo hình game", "pref_fill_grid",
 				c.getResources().getBoolean(R.bool.default_fill_grid));
+		bool(g, R.drawable.tki_record, "Thanh công cụ nổi", "Macro, Bộ nhớ, Tốc độ nằm sẵn trong game",
+				"pref_tool_dock", true);
+		bool(g, R.drawable.tki_layers, "Mỗi game một cửa sổ nổi", "Từ 2 tab trở lên, tối đa 3 cửa sổ cùng lúc",
+				"pref_multi_float", true);
 		SessionRows.switchRow(c, g, R.drawable.tki_download, "Bong bóng", "Kích thước, độ mờ, chỉ hiện khi treo",
 				sp.getBoolean("pref_bubble_enabled", true), (b, on) -> {
 					sp.edit().putBoolean("pref_bubble_enabled", on).apply();

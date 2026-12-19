@@ -64,10 +64,37 @@ public final class RunningTasks {
 		}
 	}
 
+	private static volatile boolean beating;
+
+	/** Ghi lại danh sách mỗi 4 giây khi còn phiên, để màn hình chính biết tiến trình game vẫn sống. */
+	private static void startHeartbeat(final Context app) {
+		if (beating) {
+			return;
+		}
+		beating = true;
+		Thread t = new Thread(() -> {
+			while (true) {
+				try {
+					Thread.sleep(4000);
+				} catch (InterruptedException e) {
+					return;
+				}
+				if (TaskCore.STORE.snapshot().isEmpty()) {
+					beating = false;
+					return;
+				}
+				publish(app);
+			}
+		}, "che779-heartbeat");
+		t.setDaemon(true);
+		t.start();
+	}
+
 	public static synchronized void publish(Context c) {
 		if (c == null) {
 			return;
 		}
+		startHeartbeat(c.getApplicationContext());
 		try {
 			TaskCore.syncNames();
 			String text = com.che779.core.SessionCodec.encode(TaskCore.STORE.snapshot());
@@ -93,7 +120,8 @@ public final class RunningTasks {
 			if (!f.exists()) {
 				continue;
 			}
-			if (!IsoSlots.alive(c, slot)) {
+			boolean fresh = System.currentTimeMillis() - f.lastModified() < 20000;
+			if (!fresh && !IsoSlots.alive(c, slot)) {
 				f.delete();
 				continue;
 			}

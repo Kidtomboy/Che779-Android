@@ -169,7 +169,8 @@ public class ProxyManagerActivity extends Activity {
 		root.addView(r1);
 
 		LinearLayout r2 = row();
-		r2.addView(button("Nhập", BLUE, ON_ACCENT, v -> showImport()));
+		r2.addView(button("Thêm", BLUE, ON_ACCENT, v -> showEdit(null)));
+		r2.addView(button("Nhập", ACCENT_BG, BLUE, v -> showImport()));
 		r2.addView(button("Kiểm tra", ACCENT_BG, BLUE, v -> startTest()));
 		r2.addView(button("Dừng", v -> stopTest()));
 		modeBtn = button("Kiểu: " + MODES[0], v -> {
@@ -257,7 +258,18 @@ public class ProxyManagerActivity extends Activity {
 					llp.leftMargin = dp(8);
 					l.addView(label, llp);
 					l.addView(st);
-					FrameLayoutHolder.wrap(l);
+					TextView ed = new TextView(ProxyManagerActivity.this);
+					ed.setText("Sửa");
+					ed.setTextSize(13);
+					ed.setTextColor(SKY);
+					ed.setPadding(dp(10), dp(8), dp(6), dp(8));
+					TextView rm = new TextView(ProxyManagerActivity.this);
+					rm.setText("Xóa");
+					rm.setTextSize(13);
+					rm.setTextColor(ROSE);
+					rm.setPadding(dp(6), dp(8), dp(4), dp(8));
+					l.addView(ed);
+					l.addView(rm);
 				} else {
 					l = (LinearLayout) convert;
 					cb = (CheckBox) l.getChildAt(0);
@@ -265,9 +277,11 @@ public class ProxyManagerActivity extends Activity {
 					label = (TextView) l.getChildAt(2);
 					st = (TextView) l.getChildAt(3);
 				}
-				NetConfig c = shown.get(i);
+				final NetConfig c = shown.get(i);
 				String k = c.serialize();
 				boolean on = sel.contains(k);
+				l.getChildAt(4).setOnClickListener(v -> showEdit(c));
+				l.getChildAt(5).setOnClickListener(v -> deleteOne(c));
 				cb.setChecked(on);
 				l.setBackground(pill(on ? ACCENT_BG : 0x00000000, 10));
 				badge.setText(NetConfig.scheme(c.type).toUpperCase());
@@ -299,12 +313,6 @@ public class ProxyManagerActivity extends Activity {
 		lv.setPadding(dp(4), dp(6), dp(4), dp(6));
 		root.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 		setContentView(root);
-	}
-
-	/** Chỗ dành cho tinh chỉnh bố cục từng dòng (không làm gì thêm). */
-	private static final class FrameLayoutHolder {
-		static void wrap(View v) {
-		}
 	}
 
 	private void reload() {
@@ -540,12 +548,112 @@ public class ProxyManagerActivity extends Activity {
 					}
 					all.clear();
 					all.addAll(keep);
-					ProxyStore.saveList(sp, all);
+					persist();
 					applyFilter();
 					Toast.makeText(this, "Đã xóa " + count + " proxy", Toast.LENGTH_SHORT).show();
 				})
 				.setNegativeButton(android.R.string.cancel, null)
 				.show();
+	}
+
+	// ---- thêm, sửa, xóa từng proxy
+
+	private EditText field(LinearLayout box, String hint, String value, int inputType) {
+		EditText e = new EditText(this);
+		e.setHint(hint);
+		e.setText(value == null ? "" : value);
+		e.setSingleLine(true);
+		e.setInputType(inputType);
+		box.addView(e);
+		return e;
+	}
+
+	/** {@code old} null là thêm mới, khác null là sửa chính mục đó. */
+	private void showEdit(final NetConfig old) {
+		LinearLayout box = new LinearLayout(this);
+		box.setOrientation(LinearLayout.VERTICAL);
+		box.setPadding(dp(20), dp(8), dp(20), 0);
+		final EditText host = field(box, "Máy chủ (host hoặc IP)", old == null ? "" : old.host,
+				InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+		final EditText port = field(box, "Cổng", old == null ? "" : String.valueOf(old.port), InputType.TYPE_CLASS_NUMBER);
+		final EditText user = field(box, "Tài khoản (nếu có)", old == null ? "" : old.user, InputType.TYPE_CLASS_TEXT);
+		final EditText pass = field(box, "Mật khẩu (nếu có)", old == null ? "" : old.pass, InputType.TYPE_CLASS_TEXT);
+		final Spinner type = new Spinner(this);
+		final String[] names = {"HTTP", "SOCKS4", "SOCKS5"};
+		type.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names));
+		int cur = old == null || old.type == NetConfig.HTTP ? 0 : old.type == NetConfig.SOCKS4 ? 1 : 2;
+		type.setSelection(cur);
+		box.addView(type);
+		final AlertDialog dlg = new AlertDialog.Builder(this)
+				.setTitle(old == null ? "Thêm proxy" : "Sửa proxy")
+				.setView(box)
+				.setPositiveButton("Lưu", null)
+				.setNegativeButton(android.R.string.cancel, null)
+				.create();
+		dlg.setOnShowListener(d -> dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+			String h = host.getText().toString().trim();
+			int p;
+			try {
+				p = Integer.parseInt(port.getText().toString().trim());
+			} catch (NumberFormatException e) {
+				p = -1;
+			}
+			if (h.isEmpty() || p < 1 || p > 65535) {
+				Toast.makeText(this, "Cần máy chủ và cổng từ 1 đến 65535", Toast.LENGTH_SHORT).show();
+				return;
+			}
+			int sel0 = type.getSelectedItemPosition();
+			NetConfig c = new NetConfig();
+			c.type = sel0 == 0 ? NetConfig.HTTP : sel0 == 1 ? NetConfig.SOCKS4 : NetConfig.SOCKS5;
+			c.host = h;
+			c.port = p;
+			c.user = user.getText().toString().trim();
+			c.pass = pass.getText().toString();
+			String ck = c.serialize();
+			for (NetConfig o : all) {
+				if (o != old && o.serialize().equals(ck)) {
+					Toast.makeText(this, "Proxy này đã có trong danh sách", Toast.LENGTH_SHORT).show();
+					return;
+				}
+			}
+			if (old == null) {
+				all.add(c);
+			} else {
+				int idx = all.indexOf(old);
+				sel.remove(old.serialize());
+				res.remove(old.serialize());
+				if (idx >= 0) {
+					all.set(idx, c);
+				} else {
+					all.add(c);
+				}
+			}
+			persist();
+			applyFilter();
+			dlg.dismiss();
+		}));
+		dlg.show();
+	}
+
+	private void deleteOne(final NetConfig c) {
+		new AlertDialog.Builder(this)
+				.setTitle("Xóa proxy này?")
+				.setMessage(c.host + ":" + c.port)
+				.setPositiveButton("Xóa", (d, w) -> {
+					all.remove(c);
+					sel.remove(c.serialize());
+					res.remove(c.serialize());
+					persist();
+					applyFilter();
+				})
+				.setNegativeButton(android.R.string.cancel, null)
+				.show();
+	}
+
+	/** Ghi danh sách ra bộ nhớ ở luồng nền, không chặn giao diện. */
+	private void persist() {
+		final ArrayList<NetConfig> copy = new ArrayList<>(all);
+		new Thread(() -> ProxyStore.saveList(sp, copy), "che779-proxy-save").start();
 	}
 
 	// ---- nhập

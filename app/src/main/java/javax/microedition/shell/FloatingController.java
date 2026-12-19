@@ -73,20 +73,77 @@ final class FloatingController {
 	}
 
 	private static FloatingController instance;
+	private static final java.util.Map<Integer, FloatingController> EXTRA = new java.util.HashMap<>();
+	private static final java.util.Map<Integer, Callbacks> EXTRA_CB = new java.util.HashMap<>();
+	/** Chế độ nhiều cửa sổ: mỗi game một cửa sổ nổi riêng. */
+	private static boolean multi;
 
 	static FloatingController get(Context context) {
 		if (instance == null) {
-			instance = new FloatingController(context.getApplicationContext());
+			instance = new FloatingController(context.getApplicationContext(), 0);
 		}
 		return instance;
+	}
+
+	/** Cửa sổ nổi phụ số {@code key} (từ 1); không có bong bóng riêng. */
+	static FloatingController window(Context context, int key) {
+		FloatingController f = EXTRA.get(key);
+		if (f == null) {
+			f = new FloatingController(context.getApplicationContext(), key);
+			EXTRA.put(key, f);
+		}
+		return f;
+	}
+
+	static void setMulti(boolean on) {
+		multi = on;
+	}
+
+	/** Đặt các cửa sổ phụ sẽ hiện cùng cửa sổ chính; rỗng là tắt. Cửa sổ thừa bị ẩn. */
+	static void setExtras(java.util.Map<Integer, Callbacks> cbs) {
+		for (java.util.Map.Entry<Integer, FloatingController> e : new java.util.ArrayList<>(EXTRA.entrySet())) {
+			if (!cbs.containsKey(e.getKey())) {
+				e.getValue().hide();
+			}
+		}
+		EXTRA_CB.clear();
+		EXTRA_CB.putAll(cbs);
+		if (instance != null && instance.window != null) {
+			instance.showExtras();
+		}
+	}
+
+	private void showExtras() {
+		if (key != 0) {
+			return;
+		}
+		for (java.util.Map.Entry<Integer, Callbacks> e : EXTRA_CB.entrySet()) {
+			FloatingController f = window(ctx, e.getKey());
+			f.callbacks = e.getValue();
+			if (!f.showing) {
+				f.showing = true;
+				f.expanded = true;
+				f.showWindow();
+			}
+		}
+	}
+
+	private void hideExtras() {
+		if (key != 0) {
+			return;
+		}
+		for (FloatingController f : new java.util.ArrayList<>(EXTRA.values())) {
+			f.hide();
+		}
 	}
 
 	static boolean canDraw(Context c) {
 		return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(c);
 	}
 
-	private static final String K_W = "float_w", K_H = "float_h", K_X = "float_x", K_Y = "float_y",
-			K_BX = "bubble_x", K_BY = "bubble_y";
+	private static final String K_BX = "bubble_x", K_BY = "bubble_y";
+	private final int key;
+	private final String K_W, K_H, K_X, K_Y;
 
 	private final Context ctx;
 	private final WindowManager wm;
@@ -106,7 +163,13 @@ final class FloatingController {
 	private boolean inApp;
 	private boolean longFired;
 
-	private FloatingController(Context c) {
+	private FloatingController(Context c, int key) {
+		this.key = key;
+		String sfx = key == 0 ? "" : "_" + key;
+		K_W = "float_w" + sfx;
+		K_H = "float_h" + sfx;
+		K_X = "float_x" + sfx;
+		K_Y = "float_y" + sfx;
 		ctx = c;
 		wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
 		sp = PreferenceManager.getDefaultSharedPreferences(c);
@@ -188,6 +251,11 @@ final class FloatingController {
 		hideMenu();
 		removeBubble();
 		removeWindow();
+		hideExtras();
+	}
+
+	void setCallbacks(Callbacks cb) {
+		callbacks = cb;
 	}
 
 	void setLabel(String text) {
@@ -200,7 +268,12 @@ final class FloatingController {
 
 	@SuppressLint("ClickableViewAccessibility")
 	private void showBubble() {
+		if (key != 0) {
+			hide();
+			return;
+		}
 		expanded = false;
+		hideExtras();
 		removeWindow();
 		if (bubble != null) {
 			return;
@@ -555,14 +628,15 @@ final class FloatingController {
 			return;
 		}
 		DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
-		int w = sp.getInt(K_W, Math.min(dm.widthPixels, dm.heightPixels) * 3 / 4);
+		int base = Math.min(dm.widthPixels, dm.heightPixels);
+		int w = sp.getInt(K_W, multi ? base * 11 / 20 : base * 3 / 4);
 		int h = sp.getInt(K_H, w * 4 / 3);
 		if (callbacks != null && callbacks.fillFloat()) {
 			h = (int) (w / Math.max(0.2f, callbacks.aspect())) + dp(32);
 		}
-		windowLp = params(w, h, sp.getInt(K_X, dp(16)), sp.getInt(K_Y, dp(80)));
+		windowLp = params(w, h, sp.getInt(K_X, dp(16) + key * dp(36)), sp.getInt(K_Y, dp(80) + key * dp(48)));
 		window = new FrameLayout(ctx);
-		window.setBackgroundColor(0xFF16181B);
+		window.setBackgroundColor(0xFF14171A);
 
 		LinearLayout column = new LinearLayout(ctx);
 		column.setOrientation(LinearLayout.VERTICAL);
@@ -576,20 +650,24 @@ final class FloatingController {
 		});
 		bar.setOrientation(LinearLayout.HORIZONTAL);
 		bar.setGravity(Gravity.CENTER_VERTICAL);
-		bar.setBackgroundColor(0xFF23272B);
-		bar.addView(iconButton(R.drawable.ic_c_left, v -> cycle(-1)));
+		bar.setBackgroundColor(0xFF22272C);
+		if (!multi) {
+			bar.addView(iconButton(R.drawable.ic_c_left, v -> cycle(-1)));
+		}
 		label = new TextView(ctx);
-		label.setTextColor(0xFF86B9AC);
+		label.setTextColor(0xFF9CC5B5);
 		label.setGravity(Gravity.CENTER);
 		label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-		label.setBackgroundColor(0x3386B9AC);
+		label.setBackgroundColor(0x33243630);
 		label.setOnClickListener(v -> {
 			if (callbacks != null) {
 				callbacks.onPickTab();
 			}
 		});
 		label.setLayoutParams(new LinearLayout.LayoutParams(0, dp(32), 1f));
-		bar.addView(iconButton(R.drawable.ic_c_right, v -> cycle(1)), 0 + 1);
+		if (!multi) {
+			bar.addView(iconButton(R.drawable.ic_c_right, v -> cycle(1)), 1);
+		}
 		bar.addView(label);
 		TextView star = button("*", null);
 		star.setOnTouchListener((v, ev) -> {
@@ -687,6 +765,7 @@ final class FloatingController {
 		});
 		try {
 			wm.addView(window, windowLp);
+			showExtras();
 		} catch (Exception e) {
 			e.printStackTrace();
 			window = null;
