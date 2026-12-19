@@ -20,11 +20,18 @@ final class MacroManager {
 
 	private final MicroActivity act;
 	private final Handler handler = new Handler(Looper.getMainLooper());
-	/** Mỗi phần tử: {độ trễ ms so với lúc bắt đầu, mã phím, 1 = nhấn / 0 = nhả}. */
+	/** Mã cho thao tác chạm: TOUCH_BASE + hành động MotionEvent (0 chạm xuống, 1 nhấc, 2 kéo). */
+	static final int TOUCH_BASE = -1000;
+	/**
+	 * Mỗi phần tử: {độ trễ ms so với lúc bắt đầu, mã phím, 1 = nhấn / 0 = nhả, x, y}. Với thao tác chạm,
+	 * mã là TOUCH_BASE + hành động, x và y là vị trí theo phần nghìn của màn hình game.
+	 */
 	private final List<long[]> events = new ArrayList<>();
 	private final Set<Integer> held = new HashSet<>();
 	private boolean recording;
 	private boolean playing;
+	private boolean touching;
+	private float lastTx, lastTy;
 	private long startedAt;
 
 	MacroManager(MicroActivity act) {
@@ -42,8 +49,54 @@ final class MacroManager {
 	/** Được gọi mỗi khi bàn phím Che779 gửi phím (không gọi khi đang phát). */
 	void onKey(int code, boolean down) {
 		if (recording) {
-			events.add(new long[]{SystemClock.uptimeMillis() - startedAt, code, down ? 1 : 0});
+			events.add(new long[]{SystemClock.uptimeMillis() - startedAt, code, down ? 1 : 0, 0, 0});
 		}
+	}
+
+	private long lastMoveAt;
+
+	/** Ghi một thao tác chạm trên màn hình game; fx, fy trong khoảng 0 đến 1. */
+	void onTouch(int action, float fx, float fy) {
+		if (!recording || (action != 0 && action != 1 && action != 2)) {
+			return;
+		}
+		long t = SystemClock.uptimeMillis() - startedAt;
+		if (action == 2) {
+			if (t - lastMoveAt < 40) {
+				return;
+			}
+			lastMoveAt = t;
+		}
+		events.add(new long[]{t, TOUCH_BASE + action, action == 1 ? 0 : 1,
+				Math.round(Math.max(0f, Math.min(1f, fx)) * 1000), Math.round(Math.max(0f, Math.min(1f, fy)) * 1000)});
+	}
+
+	/** Danh sách bước của macro tab {@code slot} để người dùng xem và sửa. */
+	List<long[]> steps(int slot) {
+		load(slot);
+		return new ArrayList<>(events);
+	}
+
+	/** Thay toàn bộ macro tab {@code slot} bằng danh sách đã sửa (sắp lại theo thời gian). */
+	void replace(int slot, List<long[]> steps) {
+		stop();
+		events.clear();
+		events.addAll(steps);
+		java.util.Collections.sort(events, (a, b) -> Long.compare(a[0], b[0]));
+		if (events.isEmpty()) {
+			prefs().edit().remove(key(slot)).apply();
+		} else {
+			save(slot);
+		}
+	}
+
+	static String describe(long[] e) {
+		String t = String.format(java.util.Locale.US, "%.2fs", e[0] / 1000.0);
+		if (e[1] <= TOUCH_BASE + 2 && e[1] >= TOUCH_BASE) {
+			String what = e[1] == TOUCH_BASE ? "Chạm xuống" : e[1] == TOUCH_BASE + 1 ? "Nhấc tay" : "Kéo";
+			return t + " · " + what + " (" + e[3] / 10 + "%, " + e[4] / 10 + "%)";
+		}
+		return t + " · " + (e[2] == 1 ? "Nhấn" : "Nhả") + " phím " + e[1];
 	}
 
 	void startRecording() {
@@ -63,7 +116,7 @@ final class MacroManager {
 	private int presses() {
 		int n = 0;
 		for (long[] e : events) {
-			if (e[2] == 1) {
+			if (e[2] == 1 && e[1] != TOUCH_BASE + 2) {
 				n++;
 			}
 		}
@@ -111,6 +164,14 @@ final class MacroManager {
 				}
 				int code = (int) e[1];
 				boolean down = e[2] == 1;
+				if (code <= TOUCH_BASE + 2 && code >= TOUCH_BASE) {
+					int action = code - TOUCH_BASE;
+					touching = action != 1;
+					lastTx = e[3] / 1000f;
+					lastTy = e[4] / 1000f;
+					act.injectTouch(action, e[3] / 1000f, e[4] / 1000f);
+					return;
+				}
 				if (down) {
 					held.add(code);
 				} else {
@@ -143,6 +204,10 @@ final class MacroManager {
 			}
 		}
 		held.clear();
+		if (wasPlaying && touching) {
+			act.injectTouch(1, lastTx, lastTy);
+		}
+		touching = false;
 	}
 
 	private SharedPreferences prefs() {
@@ -156,7 +221,8 @@ final class MacroManager {
 	private void save(int slot) {
 		StringBuilder sb = new StringBuilder();
 		for (long[] e : events) {
-			sb.append(e[0]).append(',').append(e[1]).append(',').append(e[2]).append(';');
+			sb.append(e[0]).append(',').append(e[1]).append(',').append(e[2]).append(',').append(e[3]).append(',')
+					.append(e[4]).append(';');
 		}
 		prefs().edit().putString(key(slot), sb.toString()).apply();
 	}
@@ -173,7 +239,8 @@ final class MacroManager {
 					continue;
 				}
 				String[] f = part.split(",");
-				events.add(new long[]{Long.parseLong(f[0]), Long.parseLong(f[1]), Long.parseLong(f[2])});
+				events.add(new long[]{Long.parseLong(f[0]), Long.parseLong(f[1]), Long.parseLong(f[2]),
+						f.length > 3 ? Long.parseLong(f[3]) : 0, f.length > 4 ? Long.parseLong(f[4]) : 0});
 			}
 		} catch (NumberFormatException ex) {
 			events.clear();

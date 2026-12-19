@@ -67,6 +67,14 @@ final class MacroPanel extends LinearLayout {
 			refresh();
 		});
 		row.addView(loop);
+		TextView edit = chip(c, "Sửa", dp);
+		edit.setOnClickListener(v -> {
+			int s = host.slot();
+			if (s >= 0 && !macro.isRecording()) {
+				MacroEditor.show(getContext(), macro, s, this::refresh);
+			}
+		});
+		row.addView(edit);
 		TextView clear = chip(c, "Xóa", dp);
 		clear.setOnClickListener(v -> {
 			int s = host.slot();
@@ -112,7 +120,7 @@ final class MacroPanel extends LinearLayout {
 		}
 		if (macro.isRecording()) {
 			int n = macro.stopRecording(s);
-			status.setText("Đã ghi " + n + " lần bấm cho tab " + s);
+			status.setText("Đã ghi " + n + " bước cho tab " + s);
 			refreshButtons();
 			return;
 		}
@@ -138,7 +146,7 @@ final class MacroPanel extends LinearLayout {
 		int s = host.slot();
 		refreshButtons();
 		if (macro.isRecording()) {
-			status.setText("Đang ghi: hãy bấm phím trên bàn phím Che779");
+			status.setText("Đang ghi: bấm phím hoặc chạm vào màn hình game");
 		} else if (macro.isPlaying()) {
 			status.setText(LOOPS[loopIdx] == 0 ? "Đang phát liên tục" : "Đang phát");
 		} else if (s >= 0 && macro.has(s)) {

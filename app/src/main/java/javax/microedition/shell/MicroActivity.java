@@ -1617,7 +1617,59 @@ public class MicroActivity extends AppCompatActivity {
 		if (!sleeping) {
 			resetSleepTimer();
 		}
+		if (macro.isRecording()) {
+			recordTouch(ev);
+		}
 		return super.dispatchTouchEvent(ev);
+	}
+
+	/** Ghi thao tác chạm trong khung game vào macro; bỏ qua chạm lên chính bảng macro. */
+	private void recordTouch(android.view.MotionEvent ev) {
+		try {
+			if (ev.getPointerCount() != 1) {
+				return;
+			}
+			int[] loc = new int[2];
+			if (macroPanel != null && macroPanel.getParent() != null) {
+				macroPanel.getLocationOnScreen(loc);
+				if (ev.getRawX() >= loc[0] && ev.getRawX() <= loc[0] + macroPanel.getWidth()
+						&& ev.getRawY() >= loc[1] && ev.getRawY() <= loc[1] + macroPanel.getHeight()) {
+					return;
+				}
+			}
+			Displayable d = cur();
+			View v = d instanceof Canvas ? d.getDisplayableView() : null;
+			if (v == null || v.getWidth() == 0 || v.getHeight() == 0) {
+				return;
+			}
+			v.getLocationOnScreen(loc);
+			float fx = (ev.getRawX() - loc[0]) / v.getWidth();
+			float fy = (ev.getRawY() - loc[1]) / v.getHeight();
+			if (fx < 0 || fx > 1 || fy < 0 || fy > 1) {
+				return;
+			}
+			int a = ev.getActionMasked();
+			macro.onTouch(a == android.view.MotionEvent.ACTION_DOWN ? 0
+					: a == android.view.MotionEvent.ACTION_MOVE ? 2
+					: a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL ? 1 : -1, fx, fy);
+		} catch (Exception ignored) {
+		}
+	}
+
+	/** Phát lại một thao tác chạm của macro vào màn hình game đang chọn. */
+	void injectTouch(int action, float fx, float fy) {
+		Displayable d = cur();
+		View v = d instanceof Canvas ? d.getDisplayableView() : null;
+		if (v == null || v.getWidth() == 0 || v.getHeight() == 0) {
+			return;
+		}
+		long now = android.os.SystemClock.uptimeMillis();
+		int act = action == 0 ? android.view.MotionEvent.ACTION_DOWN
+				: action == 1 ? android.view.MotionEvent.ACTION_UP : android.view.MotionEvent.ACTION_MOVE;
+		android.view.MotionEvent e = android.view.MotionEvent.obtain(now, now, act, fx * v.getWidth(), fy * v.getHeight(), 0);
+		e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+		v.dispatchTouchEvent(e);
+		e.recycle();
 	}
 
 	private boolean bubbleAllowed() {
