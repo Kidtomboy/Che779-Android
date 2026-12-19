@@ -234,11 +234,12 @@ public final class UpdateManager {
 		android.widget.LinearLayout.LayoutParams ll = new android.widget.LinearLayout.LayoutParams(0, dp(a, 52), 1f);
 		ll.setMarginEnd(dp(a, 6));
 		btns.addView(later, ll);
+		final boolean canInstall = newer && rel != null && rel.apkUrl != null;
 		android.widget.TextView open = button(a, newer && rel != null && rel.apkUrl != null ? "Tải và cài"
 				: newer ? "Mở trang tải" : "Xem trang tải", true);
 		open.setOnClickListener(v -> {
 			dialog.dismiss();
-			if (newer && rel != null && rel.apkUrl != null) {
+			if (canInstall) {
 				downloadAndInstall(a, rel);
 				return;
 			}
