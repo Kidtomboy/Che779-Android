@@ -31,6 +31,76 @@ public final class UpdateManager {
 	private UpdateManager() {
 	}
 
+	private static final class Release {
+		String tag;
+		String body = "";
+		String apkName;
+		String apkUrl;
+		long apkSize;
+		String sumsUrl;
+		String sha;
+	}
+
+	private static String httpText(String url, int limit) throws Exception {
+		HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+		try {
+			c.setConnectTimeout(8000);
+			c.setReadTimeout(8000);
+			c.setRequestProperty("Accept", "application/vnd.github+json");
+			if (c.getResponseCode() != 200) {
+				return null;
+			}
+			StringBuilder sb = new StringBuilder();
+			try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
+				char[] buf = new char[4096];
+				int n;
+				while ((n = r.read(buf)) > 0 && sb.length() < limit) {
+					sb.append(buf, 0, n);
+				}
+			}
+			return sb.toString();
+		} finally {
+			c.disconnect();
+		}
+	}
+
+	/** Đọc chi tiết một bản phát hành: ghi chú, tệp APK, kích thước và mã SHA-256 nếu có. */
+	private static Release readRelease(JSONObject j) {
+		Release r = new Release();
+		r.tag = j.optString("tag_name", null);
+		r.body = j.optString("body", "");
+		JSONArray as = j.optJSONArray("assets");
+		for (int i = 0; as != null && i < as.length(); i++) {
+			JSONObject a = as.optJSONObject(i);
+			if (a == null) {
+				continue;
+			}
+			String n = a.optString("name", "");
+			if (n.endsWith(".apk") && (r.apkUrl == null || (r.apkName.contains("Clone") && !n.contains("Clone")))) {
+				r.apkName = n;
+				r.apkUrl = a.optString("browser_download_url", null);
+				r.apkSize = a.optLong("size", 0);
+			} else if (n.equals("SHA256SUMS.txt")) {
+				r.sumsUrl = a.optString("browser_download_url", null);
+			}
+		}
+		if (r.sumsUrl != null && r.apkName != null) {
+			try {
+				String t = httpText(r.sumsUrl, 20000);
+				if (t != null) {
+					for (String line : t.split("\n")) {
+						String[] f = line.trim().split("\\s+");
+						if (f.length >= 2 && f[1].replace("*", "").equals(r.apkName) && f[0].length() == 64) {
+							r.sha = f[0].toLowerCase(java.util.Locale.ROOT);
+						}
+					}
+				}
+			} catch (Exception ignored) {
+			}
+		}
+		return r;
+	}
+
 	/** Bản V2 (tag "dev-") không nằm ở "latest" nên mở danh sách Releases; bản chính mở thẳng bản mới nhất. */
 	private static String pageUrl(Activity a) {
 		return "dev-".equals(a.getString(R.string.update_tag_prefix)) ? ALL : LATEST;
@@ -46,7 +116,7 @@ public final class UpdateManager {
 				.setNegativeButton("Đóng", null)
 				.show();
 		new Thread(() -> {
-			final String tag = fetchLatestTag(prefix);
+			final Release tag = fetchLatest(prefix);
 			a.runOnUiThread(() -> {
 				if (a.isFinishing()) {
 					return;
@@ -89,7 +159,8 @@ public final class UpdateManager {
 		return b;
 	}
 
-	private static void show(final Activity a, final String url, String cur, String tag, String prefix) {
+	private static void show(final Activity a, final String url, String cur, final Release rel, String prefix) {
+		String tag = rel == null ? null : rel.tag;
 		String title;
 		String status;
 		boolean newer = false;
@@ -132,6 +203,29 @@ public final class UpdateManager {
 		android.widget.TextView st = text(a, status, 14, 0xFF8B949C, false);
 		st.setPadding(0, dp(a, 12), 0, dp(a, 14));
 		root.addView(st);
+		if (newer && rel != null) {
+			String note = rel.body == null ? "" : rel.body.trim();
+			if (note.length() > 600) {
+				note = note.substring(0, 600) + "...";
+			}
+			StringBuilder info = new StringBuilder();
+			if (rel.apkName != null) {
+				info.append(rel.apkName).append(" · ").append(String.format(java.util.Locale.US, "%.1f MB",
+						rel.apkSize / 1048576.0)).append('\n');
+				info.append(rel.sha != null ? "SHA-256: " + rel.sha.substring(0, 16) + "..." : "Không có mã SHA-256 để đối chiếu");
+			}
+			if (info.length() > 0) {
+				android.widget.TextView t1 = text(a, info.toString(), 12, 0xFF9DB7D5, false);
+				t1.setPadding(0, 0, 0, dp(a, 10));
+				root.addView(t1);
+			}
+			if (!note.isEmpty()) {
+				android.widget.TextView t2 = text(a, note, 12, 0xFF8B949C, false);
+				t2.setMaxLines(8);
+				t2.setPadding(0, 0, 0, dp(a, 12));
+				root.addView(t2);
+			}
+		}
 		android.widget.LinearLayout btns = new android.widget.LinearLayout(a);
 		btns.setOrientation(android.widget.LinearLayout.HORIZONTAL);
 		final android.app.Dialog dialog = new android.app.Dialog(a);
@@ -140,9 +234,14 @@ public final class UpdateManager {
 		android.widget.LinearLayout.LayoutParams ll = new android.widget.LinearLayout.LayoutParams(0, dp(a, 52), 1f);
 		ll.setMarginEnd(dp(a, 6));
 		btns.addView(later, ll);
-		android.widget.TextView open = button(a, newer ? "Mở trang tải" : "Xem trang tải", true);
+		android.widget.TextView open = button(a, newer && rel != null && rel.apkUrl != null ? "Tải và cài"
+				: newer ? "Mở trang tải" : "Xem trang tải", true);
 		open.setOnClickListener(v -> {
 			dialog.dismiss();
+			if (newer && rel != null && rel.apkUrl != null) {
+				downloadAndInstall(a, rel);
+				return;
+			}
 			try {
 				a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
 			} catch (Exception e) {
@@ -175,53 +274,130 @@ public final class UpdateManager {
 		dialog.show();
 	}
 
-	/** Lấy tên thẻ của bản phát hành mới nhất; null nếu lỗi mạng hoặc dữ liệu lạ. */
-	private static String fetchLatestTag(String prefix) {
-		HttpURLConnection c = null;
+	/** Lấy bản phát hành mới nhất; null nếu lỗi mạng hoặc dữ liệu lạ. */
+	private static Release fetchLatest(String prefix) {
 		try {
 			boolean dev = "dev-".equals(prefix);
-			URL u = new URL(dev ? "https://api.github.com/repos/Kidtomboy/Che779-Android/releases?per_page=30"
-					: "https://api.github.com/repos/Kidtomboy/Che779-Android/releases/latest");
-			c = (HttpURLConnection) u.openConnection();
-			c.setConnectTimeout(8000);
-			c.setReadTimeout(8000);
-			c.setRequestProperty("Accept", "application/vnd.github+json");
-			if (c.getResponseCode() != 200) {
+			String t = httpText(dev ? "https://api.github.com/repos/Kidtomboy/Che779-Android/releases?per_page=30"
+					: "https://api.github.com/repos/Kidtomboy/Che779-Android/releases/latest", 600000);
+			if (t == null) {
 				return null;
 			}
-			StringBuilder sb = new StringBuilder();
-			try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
-				char[] buf = new char[4096];
-				int n;
-				while ((n = r.read(buf)) > 0 && sb.length() < 400000) {
-					sb.append(buf, 0, n);
-				}
-			}
 			if (!dev) {
-				return new JSONObject(sb.toString()).optString("tag_name", null);
+				Release r = readRelease(new JSONObject(t));
+				return r.tag == null ? null : r;
 			}
-			JSONArray arr = new JSONArray(sb.toString());
+			JSONArray arr = new JSONArray(t);
 			int[] best = null;
-			String bestTag = null;
+			JSONObject bestObj = null;
 			for (int i = 0; i < arr.length(); i++) {
-				String t = arr.getJSONObject(i).optString("tag_name", "");
-				if (!t.startsWith(prefix)) {
+				String tg = arr.getJSONObject(i).optString("tag_name", "");
+				if (!tg.startsWith(prefix)) {
 					continue;
 				}
-				int[] v = parse(t, prefix);
+				int[] v = parse(tg, prefix);
 				if (best == null || compare(best, v) < 0) {
 					best = v;
-					bestTag = t;
+					bestObj = arr.getJSONObject(i);
 				}
 			}
-			return bestTag;
+			return bestObj == null ? null : readRelease(bestObj);
 		} catch (Exception e) {
 			return null;
-		} finally {
-			if (c != null) {
-				c.disconnect();
-			}
 		}
+	}
+
+	/** Tải APK vào bộ nhớ đệm, đối chiếu SHA-256 (nếu có) rồi mở trình cài đặt. */
+	private static void downloadAndInstall(final Activity a, final Release rel) {
+		final android.widget.ProgressBar bar = new android.widget.ProgressBar(a, null,
+				android.R.attr.progressBarStyleHorizontal);
+		bar.setMax(100);
+		final AlertDialog dlg = new AlertDialog.Builder(a).setTitle("Đang tải " + rel.tag).setView(bar)
+				.setCancelable(false).setNegativeButton("Hủy", null).create();
+		final boolean[] cancel = {false};
+		dlg.show();
+		dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
+			cancel[0] = true;
+			dlg.dismiss();
+		});
+		new Thread(() -> {
+			String err = null;
+			java.io.File out = null;
+			HttpURLConnection c = null;
+			try {
+				java.io.File dir = new java.io.File(a.getCacheDir(), "updates");
+				if (!dir.isDirectory() && !dir.mkdirs()) {
+					throw new java.io.IOException("không tạo được thư mục tạm");
+				}
+				java.io.File[] old = dir.listFiles();
+				for (int i = 0; old != null && i < old.length; i++) {
+					old[i].delete();
+				}
+				out = new java.io.File(dir, "update.apk");
+				c = (HttpURLConnection) new URL(rel.apkUrl).openConnection();
+				c.setConnectTimeout(15000);
+				c.setReadTimeout(20000);
+				java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+				long total = c.getContentLengthLong() > 0 ? c.getContentLengthLong() : rel.apkSize;
+				long got = 0;
+				int last = -1;
+				try (java.io.InputStream in = c.getInputStream(); java.io.FileOutputStream os = new java.io.FileOutputStream(out)) {
+					byte[] buf = new byte[32768];
+					int n;
+					while (!cancel[0] && (n = in.read(buf)) > 0) {
+						os.write(buf, 0, n);
+						md.update(buf, 0, n);
+						got += n;
+						final int pct = total > 0 ? (int) (got * 100 / total) : 0;
+						if (pct != last) {
+							last = pct;
+							a.runOnUiThread(() -> bar.setProgress(pct));
+						}
+					}
+				}
+				if (cancel[0]) {
+					out.delete();
+					return;
+				}
+				if (rel.sha != null) {
+					StringBuilder hex = new StringBuilder();
+					for (byte b : md.digest()) {
+						hex.append(String.format("%02x", b));
+					}
+					if (!hex.toString().equals(rel.sha)) {
+						out.delete();
+						err = "Mã SHA-256 không khớp, tệp tải về bị hỏng hoặc bị đổi. Đã huỷ cài.";
+					}
+				}
+			} catch (Exception e) {
+				err = "Không tải được: " + e.getMessage();
+			} finally {
+				if (c != null) {
+					c.disconnect();
+				}
+			}
+			final String fe = err;
+			final java.io.File fo = out;
+			a.runOnUiThread(() -> {
+				dlg.dismiss();
+				if (a.isFinishing()) {
+					return;
+				}
+				if (fe != null) {
+					new AlertDialog.Builder(a).setTitle("Cập nhật").setMessage(fe)
+							.setPositiveButton(android.R.string.ok, null).show();
+					return;
+				}
+				try {
+					Uri u = androidx.core.content.FileProvider.getUriForFile(a, a.getPackageName() + ".updates", fo);
+					Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive")
+							.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+					a.startActivity(i);
+				} catch (Exception e) {
+					Toast.makeText(a, "Không mở được trình cài đặt: " + e.getMessage(), Toast.LENGTH_LONG).show();
+				}
+			});
+		}, "che779-update-dl").start();
 	}
 
 	/** Tách "v1.4.0", "dev-2.0.1", "1.3.6.1234" thành 4 số; phần thiếu là 0, ký tự lạ bị bỏ. */
