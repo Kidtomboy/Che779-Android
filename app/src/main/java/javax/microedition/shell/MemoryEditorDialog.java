@@ -188,6 +188,34 @@ final class MemoryEditorDialog {
 		btns.addView(bRefine, rl);
 		search.addView(btns);
 		col.addView(search);
+		LinearLayout chipRow = new LinearLayout(a);
+		chipRow.setOrientation(LinearLayout.HORIZONTAL);
+		chipRow.setPadding(0, dp(a, 8), 0, 0);
+		final String[] kn = {"Số nguyên", "Dài", "Số thực", "Mảng"};
+		final int[] km = {MemoryScanner.T_INT, MemoryScanner.T_LONG, MemoryScanner.T_REAL, MemoryScanner.T_ARRAY};
+		final int[] mask = {15};
+		final Runnable[] after = new Runnable[1];
+		for (int i = 0; i < kn.length; i++) {
+			final int bit = km[i];
+			final TextView chip = text(a, kn[i], 12, ACCENT, false);
+			chip.setPadding(dp(a, 12), dp(a, 6), dp(a, 12), dp(a, 6));
+			chip.setBackground(shape(a, 0xFF243630, 14, 0));
+			chip.setOnClickListener(v -> {
+				mask[0] ^= bit;
+				boolean on = (mask[0] & bit) != 0;
+				chip.setBackground(shape(a, on ? 0xFF243630 : CARD2, 14, 0));
+				chip.setTextColor(on ? ACCENT : DIM);
+				sc.retainKinds(mask[0]);
+				if (after[0] != null) {
+					after[0].run();
+				}
+			});
+			LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+					ViewGroup.LayoutParams.WRAP_CONTENT);
+			cl.setMarginEnd(dp(a, 6));
+			chipRow.addView(chip, cl);
+		}
+		col.addView(chipRow);
 
 		LinearLayout resCard = card(a);
 		final TextView result = text(a, "Chưa tìm. Đang lưu: " + sc.count() + " vị trí", 14, TEXT, false);
@@ -233,7 +261,7 @@ final class MemoryEditorDialog {
 				r.setOrientation(LinearLayout.HORIZONTAL);
 				r.setGravity(Gravity.CENTER_VERTICAL);
 				r.setPadding(0, dp(a, 6), 0, 0);
-				TextView label = text(a, pv.get(i), 13, TEXT, false);
+				TextView label = text(a, pv.get(i) + "  [" + sc.kindOfAt(i) + "]", 13, TEXT, false);
 				r.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 				TextView edit = button(a, "Sửa", false);
 				edit.setOnClickListener(v -> {
@@ -252,6 +280,7 @@ final class MemoryEditorDialog {
 			}
 		};
 		showCountRef[0] = showCount;
+		after[0] = showCount;
 		bFind.setOnClickListener(v -> {
 			Double t = parse(find);
 			if (t == null) {

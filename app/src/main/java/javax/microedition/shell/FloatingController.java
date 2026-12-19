@@ -714,7 +714,13 @@ final class FloatingController {
 		}
 		windowLp = params(w, h, sp.getInt(K_X, dp(16) + key * dp(36)), sp.getInt(K_Y, dp(80) + key * dp(48)));
 		window = new FrameLayout(ctx);
-		window.setBackgroundColor(0xFF14171A);
+		android.graphics.drawable.GradientDrawable wbg = new android.graphics.drawable.GradientDrawable();
+		wbg.setColor(0xFF14171A);
+		wbg.setCornerRadius(dp(14));
+		wbg.setStroke(dp(1), 0xFF9CC5B5);
+		window.setBackground(wbg);
+		window.setClipToOutline(true);
+		window.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
 
 		LinearLayout column = new LinearLayout(ctx);
 		column.setOrientation(LinearLayout.VERTICAL);

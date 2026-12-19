@@ -37,7 +37,7 @@ final class TabBar extends LinearLayout {
 		void onAdd();
 	}
 
-	private static final int HEADER_DP = 48;
+	private static final int HEADER_DP = 44;
 	private static final int CHIPS_DP = 44;
 
 	private final Listener listener;

@@ -234,6 +234,33 @@ final class MemoryScanner {
 		cands.addAll(keep);
 	}
 
+	static final int T_INT = 1, T_LONG = 2, T_REAL = 4, T_ARRAY = 8;
+
+	private static int kindOf(Cand c) {
+		if (c.array != null) {
+			return T_ARRAY;
+		}
+		Class<?> t = c.type();
+		return t == long.class ? T_LONG : t == float.class || t == double.class ? T_REAL : T_INT;
+	}
+
+	static String kindName(int k) {
+		return k == T_ARRAY ? "mảng" : k == T_LONG ? "long" : k == T_REAL ? "thực" : "int";
+	}
+
+	/** Chỉ giữ lại các vị trí thuộc loại trong {@code mask} (tổ hợp T_INT, T_LONG, T_REAL, T_ARRAY). */
+	void retainKinds(int mask) {
+		for (int i = cands.size() - 1; i >= 0; i--) {
+			if ((kindOf(cands.get(i)) & mask) == 0) {
+				cands.remove(i);
+			}
+		}
+	}
+
+	String kindOfAt(int index) {
+		return index >= 0 && index < cands.size() ? kindName(kindOf(cands.get(index))) : "";
+	}
+
 	/** Sửa đúng một vị trí trong kết quả. */
 	boolean editAt(int index, double value) {
 		return index >= 0 && index < cands.size() && cands.get(index).write(value);
