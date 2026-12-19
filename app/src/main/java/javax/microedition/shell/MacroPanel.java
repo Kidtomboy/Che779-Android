@@ -75,6 +75,23 @@ final class MacroPanel extends LinearLayout {
 			}
 		});
 		row.addView(edit);
+		LinearLayout row2 = new LinearLayout(c);
+		row2.setOrientation(HORIZONTAL);
+		TextView libChip = chip(c, "Đã lưu", dp);
+		libChip.setOnClickListener(v -> {
+			if (host.slot() >= 0 && !macro.isRecording()) {
+				showLibrary();
+			}
+		});
+		row2.addView(libChip);
+		TextView spd = chip(c, "×1", dp);
+		spd.setOnClickListener(v -> {
+			float n = macro.speed() >= 2f ? 0.5f : macro.speed() >= 1f ? 2f : 1f;
+			macro.setSpeed(n);
+			spd.setText(n == 0.5f ? "½x" : n == 2f ? "2x" : "1x");
+		});
+		spd.setText("1x");
+		row2.addView(spd);
 		TextView clear = chip(c, "Xóa", dp);
 		clear.setOnClickListener(v -> {
 			int s = host.slot();
@@ -88,6 +105,7 @@ final class MacroPanel extends LinearLayout {
 		close.setOnClickListener(v -> host.close());
 		row.addView(close);
 		addView(row);
+		addView(row2);
 		status = new TextView(c);
 		status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
 		status.setTextColor(0xFF8B949C);
@@ -111,6 +129,50 @@ final class MacroPanel extends LinearLayout {
 		lp.setMargins((int) (2 * dp), 0, (int) (2 * dp), 0);
 		t.setLayoutParams(lp);
 		return t;
+	}
+
+	/** Danh sách macro có tên: bấm để dùng cho tab này, giữ để xoá; có nút lưu macro hiện tại. */
+	private void showLibrary() {
+		final int s = host.slot();
+		final java.util.List<String> names = macro.savedNames();
+		final String[] items = new String[names.size()];
+		for (int i = 0; i < items.length; i++) {
+			items[i] = names.get(i) + " · " + macro.savedSteps(names.get(i)) + " bước";
+		}
+		android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(getContext())
+				.setTitle("Macro đã lưu")
+				.setPositiveButton("Lưu macro tab này", (d, w) -> askName(s))
+				.setNegativeButton("Đóng", null);
+		if (items.length == 0) {
+			b.setMessage("Chưa có macro nào được đặt tên. Ghi macro rồi bấm \"Lưu macro tab này\".");
+		} else {
+			b.setItems(items, (d, i) -> {
+				if (macro.useNamed(s, names.get(i))) {
+					refresh();
+				}
+			});
+			b.setNeutralButton("Xóa một macro", (d, w) -> new android.app.AlertDialog.Builder(getContext())
+					.setTitle("Xóa macro nào?").setItems(items, (d2, i) -> {
+						macro.deleteNamed(names.get(i));
+						refresh();
+					}).show());
+		}
+		b.show();
+	}
+
+	private void askName(final int s) {
+		if (!macro.has(s)) {
+			status.setText("Tab chưa có macro để lưu");
+			return;
+		}
+		final android.widget.EditText in = new android.widget.EditText(getContext());
+		in.setSingleLine(true);
+		in.setHint("Tên macro");
+		new android.app.AlertDialog.Builder(getContext()).setTitle("Đặt tên macro").setView(in)
+				.setPositiveButton("Lưu", (d, w) -> {
+					boolean ok = macro.saveNamed(s, in.getText().toString());
+					status.setText(ok ? "Đã lưu macro \"" + in.getText().toString().trim() + "\"" : "Cần nhập tên");
+				}).setNegativeButton("Hủy", null).show();
 	}
 
 	private void toggleRecord() {

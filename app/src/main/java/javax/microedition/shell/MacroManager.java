@@ -29,6 +29,7 @@ final class MacroManager {
 	private final List<long[]> events = new ArrayList<>();
 	private final Set<Integer> held = new HashSet<>();
 	private boolean recording;
+	private float speed = 1f;
 	private boolean playing;
 	private boolean touching;
 	private float lastTx, lastTy;
@@ -157,7 +158,7 @@ final class MacroManager {
 		}
 		long last = 0;
 		for (final long[] e : events) {
-			last = Math.max(last, e[0]);
+			last = Math.max(last, Math.round(e[0] / speed));
 			handler.postDelayed(() -> {
 				if (!playing) {
 					return;
@@ -178,7 +179,7 @@ final class MacroManager {
 					held.remove(code);
 				}
 				act.sendKey(code, down);
-			}, e[0]);
+			}, Math.round(e[0] / speed));
 		}
 		handler.postDelayed(() -> {
 			if (!playing) {
@@ -245,6 +246,104 @@ final class MacroManager {
 		} catch (NumberFormatException ex) {
 			events.clear();
 		}
+	}
+
+
+	/** Tốc độ phát: 0.5, 1, 2 lần. */
+	void setSpeed(float s) {
+		speed = s <= 0 ? 1f : s;
+	}
+
+	float speed() {
+		return speed;
+	}
+
+	private static String encode(List<long[]> list) {
+		StringBuilder sb = new StringBuilder();
+		for (long[] e : list) {
+			sb.append(e[0]).append(',').append(e[1]).append(',').append(e[2]).append(',').append(e[3]).append(',')
+					.append(e[4]).append(';');
+		}
+		return sb.toString();
+	}
+
+	private static List<long[]> decode(String s) {
+		List<long[]> out = new ArrayList<>();
+		if (s == null || s.isEmpty()) {
+			return out;
+		}
+		try {
+			for (String part : s.split(";")) {
+				if (part.isEmpty()) {
+					continue;
+				}
+				String[] f = part.split(",");
+				out.add(new long[]{Long.parseLong(f[0]), Long.parseLong(f[1]), Long.parseLong(f[2]),
+						f.length > 3 ? Long.parseLong(f[3]) : 0, f.length > 4 ? Long.parseLong(f[4]) : 0});
+			}
+		} catch (NumberFormatException ex) {
+			out.clear();
+		}
+		return out;
+	}
+
+	/** Tên các macro đã lưu có đặt tên, dùng chung giữa các tab. */
+	List<String> savedNames() {
+		List<String> l = new ArrayList<>();
+		String s = prefs().getString("lib_names", "");
+		if (s != null) {
+			for (String n : s.split("\n")) {
+				if (!n.isEmpty()) {
+					l.add(n);
+				}
+			}
+		}
+		return l;
+	}
+
+	int savedSteps(String name) {
+		int n = 0;
+		for (long[] e : decode(prefs().getString("lib_" + name, ""))) {
+			if (e[2] == 1 && e[1] != TOUCH_BASE + 2) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	/** Lưu macro hiện có của tab {@code slot} thành macro có tên. @return false nếu tab chưa có macro. */
+	boolean saveNamed(int slot, String name) {
+		load(slot);
+		name = name.replace('\n', ' ').trim();
+		if (events.isEmpty() || name.isEmpty()) {
+			return false;
+		}
+		List<String> names = savedNames();
+		if (!names.contains(name)) {
+			names.add(name);
+		}
+		prefs().edit().putString("lib_" + name, encode(events))
+				.putString("lib_names", android.text.TextUtils.join("\n", names)).apply();
+		return true;
+	}
+
+	/** Chép macro có tên vào tab {@code slot} để phát. */
+	boolean useNamed(int slot, String name) {
+		List<long[]> l = decode(prefs().getString("lib_" + name, ""));
+		if (l.isEmpty()) {
+			return false;
+		}
+		stop();
+		events.clear();
+		events.addAll(l);
+		save(slot);
+		return true;
+	}
+
+	void deleteNamed(String name) {
+		List<String> names = savedNames();
+		names.remove(name);
+		prefs().edit().remove("lib_" + name).putString("lib_names", android.text.TextUtils.join("\n", names)).apply();
 	}
 
 	/** Đã hiện cảnh báo lần đầu chưa. */
