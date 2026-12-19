@@ -1733,6 +1733,21 @@ public class MicroActivity extends AppCompatActivity {
 		return super.dispatchTouchEvent(ev);
 	}
 
+	void injectTouch(int action, float fx, float fy) {
+		Displayable d = cur();
+		View v = d instanceof Canvas ? d.getDisplayableView() : null;
+		if (v == null || v.getWidth() == 0 || v.getHeight() == 0) {
+			return;
+		}
+		long now = android.os.SystemClock.uptimeMillis();
+		int act = action == 0 ? android.view.MotionEvent.ACTION_DOWN
+				: action == 1 ? android.view.MotionEvent.ACTION_UP : android.view.MotionEvent.ACTION_MOVE;
+		android.view.MotionEvent e = android.view.MotionEvent.obtain(now, now, act, fx * v.getWidth(), fy * v.getHeight(), 0);
+		e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+		v.dispatchTouchEvent(e);
+		e.recycle();
+	}
+
 	private boolean bubbleAllowed() {
 		return !isFinishing() && !tabs.isEmpty()
 				&& PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pref_bubble_enabled", true)
