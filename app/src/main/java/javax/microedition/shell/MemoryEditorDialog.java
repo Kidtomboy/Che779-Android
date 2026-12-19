@@ -192,6 +192,9 @@ final class MemoryEditorDialog {
 		LinearLayout resCard = card(a);
 		final TextView result = text(a, "Chưa tìm. Đang lưu: " + sc.count() + " vị trí", 14, TEXT, false);
 		resCard.addView(result);
+		final LinearLayout rows = new LinearLayout(a);
+		rows.setOrientation(LinearLayout.VERTICAL);
+		resCard.addView(rows);
 		col.addView(resCard);
 
 		LinearLayout editCard = card(a);
@@ -215,14 +218,40 @@ final class MemoryEditorDialog {
 
 		final Dialog dlg = sheet(a, col, "Sửa bộ nhớ game", "Chỉ game offline");
 
+		final Runnable[] showCountRef = new Runnable[1];
 		final Runnable showCount = () -> {
 			List<String> pv = sc.preview(6);
 			StringBuilder b = new StringBuilder("Còn " + sc.count() + " vị trí" + (sc.truncated() ? " (đã giới hạn)" : ""));
 			for (String x : pv) {
 				b.append('\n').append(x);
 			}
-			result.setText(b.toString());
+			result.setText("Còn " + sc.count() + " vị trí" + (sc.truncated() ? " (đã giới hạn)" : ""));
+			rows.removeAllViews();
+			for (int i = 0; i < pv.size(); i++) {
+				final int idx = i;
+				LinearLayout r = new LinearLayout(a);
+				r.setOrientation(LinearLayout.HORIZONTAL);
+				r.setGravity(Gravity.CENTER_VERTICAL);
+				r.setPadding(0, dp(a, 6), 0, 0);
+				TextView label = text(a, pv.get(i), 13, TEXT, false);
+				r.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+				TextView edit = button(a, "Sửa", false);
+				edit.setOnClickListener(v -> {
+					final EditText input = field(a, "Giá trị mới");
+					new AlertDialog.Builder(a).setTitle("Sửa vị trí này").setView(input)
+							.setPositiveButton("Sửa", (d, w) -> {
+								Double t = parse(input);
+								if (t != null) {
+									Toast.makeText(a, sc.editAt(idx, t) ? "Đã sửa" : "Không sửa được", Toast.LENGTH_SHORT).show();
+									showCountRef[0].run();
+								}
+							}).setNegativeButton(android.R.string.cancel, null).show();
+				});
+				r.addView(edit, new LinearLayout.LayoutParams(dp(a, 64), dp(a, 36)));
+				rows.addView(r);
+			}
 		};
+		showCountRef[0] = showCount;
 		bFind.setOnClickListener(v -> {
 			Double t = parse(find);
 			if (t == null) {

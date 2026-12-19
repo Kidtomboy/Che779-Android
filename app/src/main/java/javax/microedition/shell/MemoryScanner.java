@@ -234,6 +234,11 @@ final class MemoryScanner {
 		cands.addAll(keep);
 	}
 
+	/** Sửa đúng một vị trí trong kết quả. */
+	boolean editAt(int index, double value) {
+		return index >= 0 && index < cands.size() && cands.get(index).write(value);
+	}
+
 	int editAll(double value) {
 		int ok = 0;
 		for (Cand c : cands) {
