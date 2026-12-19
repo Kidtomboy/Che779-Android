@@ -166,7 +166,8 @@ public class MicroActivity extends AppCompatActivity {
 		setupTabBar();
 		memoryGuard = new MemoryGuard(this);
 		memoryGuard.start();
-		if (sp.getBoolean("pref_bubble_enabled", true) && FloatingController.canDraw(this)) {
+		// Dịch vụ nền giữ tiến trình game sống khi thoát ra menu; không phụ thuộc quyền bong bóng.
+		{
 			try {
 				Intent svc = new Intent(this, IsoSlots.service(IsoSlots.current()));
 				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
