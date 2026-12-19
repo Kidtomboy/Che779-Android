@@ -9,7 +9,10 @@ Chỉ ghi những gì **phiên bản hiện tại** có. Lịch sử các bản 
 - Thanh công cụ nổi trong game (Macro, Bộ nhớ, Tốc độ); proxy có Thêm/Sửa/Xóa từng dòng.
 - Danh sách phiên giữ được khi về menu (nhịp sống 4 giây); game được xếp Online ngay khi bắt đầu thử mạng.
 - Macro cảm ứng và sửa macro; sửa bộ nhớ không chắn game; menu gom thư mục; giới hạn số cửa sổ nổi; hộp chẩn đoán tiến trình bị tắt.
-- Chưa làm lại: màn cấu hình game, trang Macro riêng, bàn phím ảo, màn hình chính V2, tải cập nhật trong app.
+- Thông báo gọn (Mở menu / Chế độ pin / Dừng hết), màn chào mừng lần đầu, hộp xin quyền dạng thẻ, mục "Khi có sự cố" ở trang Công cụ.
+- Macro: lưu nhiều macro có tên dùng chung các tab, tốc độ phát ½x/1x/2x. Sao lưu cả thư viện: xuất và nhập zip.
+- Cập nhật: hiện ghi chú, dung lượng, SHA-256; "Tải và cài" tải trong app và đối chiếu SHA-256 trước khi cài.
+- Chưa làm lại: màn cấu hình game (vẫn là form cũ có nhóm), trang Macro riêng, bàn phím ảo kiểu Nokia, công tắc âm thanh, màn hình chính V2.
 
 Chưa kiểm chứng trên máy thật (`NOT_RUN`). Lát cắt đầu của bản 1.4.0:
 
