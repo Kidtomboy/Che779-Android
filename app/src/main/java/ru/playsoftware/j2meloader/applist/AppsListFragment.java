@@ -108,6 +108,38 @@ public class AppsListFragment extends Fragment {
 			FileUtils.getFilePicker(),
 			this::onPickFileResult);
 
+	private final ActivityResultLauncher<String> backupOut = registerForActivityResult(
+			new androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/zip"),
+			uri -> {
+				if (uri == null) {
+					return;
+				}
+				final Context app = requireContext().getApplicationContext();
+				new Thread(() -> {
+					try {
+						int n = LibraryBackup.export(app.getContentResolver(), uri, new File(Config.getDataDir()));
+						toastFromWorker("Đã xuất " + n + " tệp dữ liệu");
+					} catch (IOException e) {
+						toastFromWorker("Không xuất được: " + e.getMessage());
+					}
+				}, "Che779-Export").start();
+			});
+	private final ActivityResultLauncher<String[]> backupIn = registerForActivityResult(
+			new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+			uri -> {
+				if (uri == null) {
+					return;
+				}
+				final Context app = requireContext().getApplicationContext();
+				new Thread(() -> {
+					try {
+						int n = LibraryBackup.importZip(app.getContentResolver(), uri, new File(Config.getDataDir()));
+						toastFromWorker("Đã nhập " + n + " tệp dữ liệu");
+					} catch (IOException e) {
+						toastFromWorker("Không nhập được: " + e.getMessage());
+					}
+				}, "Che779-Import").start();
+			});
 	private final ActivityResultLauncher<String[]> zipLauncher = registerForActivityResult(
 			new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
 			this::onZipPicked);
@@ -378,8 +410,12 @@ public class AppsListFragment extends Fragment {
 		View keys = SessionRows.toolCard(ctx, R.drawable.tki_info, "Đồng bộ phím",
 				"Dùng chung bố trí phím giữa các tab", null, 0,
 				() -> toolHint("Đồng bộ phím", "Mở trong game: Menu, Đồng bộ phím, chọn các tab muốn dùng chung bố trí phím."));
-		binding.toolsBox.addView(SessionRows.pair(ctx, macro, speed));
-		binding.toolsBox.addView(SessionRows.pair(ctx, mem, keys));
+		View backup = SessionRows.toolCard(ctx, R.drawable.tki_save, "Sao lưu dữ liệu",
+				"Xuất hoặc nhập dữ liệu lưu của cả thư viện", "tự động", R.color.tk_accent,
+				this::showBackupChoice);
+		binding.toolsBox.addView(SessionRows.pair(ctx, backup, macro));
+		binding.toolsBox.addView(SessionRows.pair(ctx, speed, mem));
+		binding.toolsBox.addView(SessionRows.pair(ctx, keys, null));
 		binding.toolsBox.addView(SessionRows.sectionLabel(ctx, "NHẬT KÝ"));
 		LinearLayout g = SessionRows.group(ctx);
 		SessionRows.settingRow(ctx, g, R.drawable.tki_download, "Lưu nhật ký lỗi", "Ghi nhật ký ra file để gửi khi báo lỗi",
@@ -417,6 +453,15 @@ public class AppsListFragment extends Fragment {
 		SessionRows.settingRow(ctx, h, R.drawable.tki_download, "Không đọc được game",
 				"Chọn lại file .jar hoặc .jad, hoặc nhập từ ZIP", "Chọn file", this::showAddSheet);
 		binding.toolsBox.addView(h);
+	}
+
+	private void showBackupChoice() {
+		new AlertDialog.Builder(requireActivity()).setTitle("Sao lưu cả thư viện")
+				.setMessage("Dữ liệu lưu của mọi game được tự chụp khi đóng tab. Bạn cũng có thể xuất ra một tệp zip, hoặc nhập lại từ tệp đó. Nên đóng hết phiên trước khi nhập.")
+				.setPositiveButton("Xuất ra tệp", (d, w) -> backupOut.launch("che779-du-lieu.zip"))
+				.setNegativeButton("Nhập từ tệp", (d, w) -> backupIn.launch(new String[]{"application/zip",
+						"application/x-zip-compressed", "application/octet-stream"}))
+				.setNeutralButton("Đóng", null).show();
 	}
 
 	private void toolHint(String title, String msg) {
