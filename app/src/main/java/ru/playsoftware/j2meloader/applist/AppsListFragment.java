@@ -407,6 +407,33 @@ public class AppsListFragment extends Fragment {
 		super.onResume();
 		uiHandler.removeCallbacks(tasksTick);
 		uiHandler.post(tasksTick);
+		showExitReasons();
+	}
+
+	private boolean exitReasonsShown;
+
+	/** Nếu tiến trình game hay app vừa bị tắt bất thường, cho biết hệ thống nói lý do gì. */
+	private void showExitReasons() {
+		if (exitReasonsShown || getContext() == null) {
+			return;
+		}
+		exitReasonsShown = true;
+		final String msg = javax.microedition.shell.ExitReasons.pending(requireContext().getApplicationContext());
+		if (msg == null) {
+			return;
+		}
+		new AlertDialog.Builder(requireActivity())
+				.setTitle("Lần trước có tiến trình bị tắt")
+				.setMessage(msg + "\nGửi nội dung này cho Claude để tìm đúng nguyên nhân.")
+				.setPositiveButton(android.R.string.ok, null)
+				.setNeutralButton("Sao chép", (d, w) -> {
+					android.content.ClipboardManager cm = (android.content.ClipboardManager)
+							requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
+					if (cm != null) {
+						cm.setPrimaryClip(android.content.ClipData.newPlainText("exit", msg));
+					}
+				})
+				.show();
 	}
 
 	@Override

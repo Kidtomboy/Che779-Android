@@ -1945,6 +1945,7 @@ public class MicroActivity extends AppCompatActivity {
 		fc.show(floatCallbacks());
 		if (multiWanted()) {
 			enterMulti();
+			MidletThread.resumeApp();
 		}
 		updateFloatLabel();
 	}
@@ -2187,6 +2188,11 @@ public class MicroActivity extends AppCompatActivity {
 
 	public Displayable getCurrent() {
 		return cur();
+	}
+
+	/** Game đang nằm trong cửa sổ nổi (activity không còn trên màn hình nhưng game vẫn hiện). */
+	public boolean isFloatingShown() {
+		return floating;
 	}
 
 	public boolean isVisible() {

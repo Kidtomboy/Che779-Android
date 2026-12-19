@@ -1,0 +1,101 @@
+/*
+ *  Che779 Android - hỏi hệ thống vì sao tiến trình game hoặc app lần trước bị tắt (Android 11 trở lên).
+ *  Giấy phép Apache License 2.0 (cùng giấy phép J2ME Loader).
+ */
+package javax.microedition.shell;
+
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+
+import androidx.preference.PreferenceManager;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+public final class ExitReasons {
+	private static final String K_LAST = "che779_last_exit_ts";
+
+	private ExitReasons() {
+	}
+
+	private static String label(int r) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+			return String.valueOf(r);
+		}
+		switch (r) {
+			case ApplicationExitInfo.REASON_LOW_MEMORY:
+				return "Hết RAM, hệ thống tắt để lấy bộ nhớ";
+			case ApplicationExitInfo.REASON_CRASH:
+				return "Lỗi chương trình (crash Java)";
+			case ApplicationExitInfo.REASON_CRASH_NATIVE:
+				return "Lỗi chương trình (crash native)";
+			case ApplicationExitInfo.REASON_ANR:
+				return "Treo, không phản hồi";
+			case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE:
+				return "Dùng quá nhiều tài nguyên";
+			case ApplicationExitInfo.REASON_DEPENDENCY_DIED:
+				return "Tiến trình phụ thuộc đã chết";
+			case ApplicationExitInfo.REASON_SIGNALED:
+				return "Bị tắt bằng tín hiệu (kill)";
+			case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE:
+				return "Khởi tạo thất bại";
+			case ApplicationExitInfo.REASON_OTHER:
+				return "Lý do khác (thường do hệ thống hoặc trình tối ưu pin)";
+			default:
+				return "Mã " + r;
+		}
+	}
+
+	private static boolean interesting(int r) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+			return false;
+		}
+		return r != ApplicationExitInfo.REASON_EXIT_SELF && r != ApplicationExitInfo.REASON_USER_REQUESTED
+				&& r != ApplicationExitInfo.REASON_USER_STOPPED && r != ApplicationExitInfo.REASON_PERMISSION_CHANGE
+				&& r != ApplicationExitInfo.REASON_PACKAGE_UPDATED && r != ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE
+				&& r != ApplicationExitInfo.REASON_UNKNOWN;
+	}
+
+	/** Mô tả những lần tắt bất thường chưa báo (từ lần hỏi trước), hoặc null nếu không có. Mỗi lần tắt chỉ báo một lần. */
+	public static String pending(Context c) {
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+			return null;
+		}
+		try {
+			ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+			if (am == null) {
+				return null;
+			}
+			SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(c);
+			long last = sp.getLong(K_LAST, 0L);
+			List<ApplicationExitInfo> l = am.getHistoricalProcessExitReasons(c.getPackageName(), 0, 10);
+			long newest = last;
+			StringBuilder b = new StringBuilder();
+			SimpleDateFormat f = new SimpleDateFormat("HH:mm:ss dd/MM", Locale.getDefault());
+			for (ApplicationExitInfo i : l) {
+				newest = Math.max(newest, i.getTimestamp());
+				if (i.getTimestamp() <= last || !interesting(i.getReason())) {
+					continue;
+				}
+				String p = i.getProcessName() == null ? "?" : i.getProcessName();
+				p = p.contains(":") ? p.substring(p.indexOf(':')) : "(chính)";
+				b.append("• ").append(f.format(new Date(i.getTimestamp()))).append(" · tiến trình ").append(p)
+						.append("\n  ").append(label(i.getReason()));
+				String d = i.getDescription();
+				if (d != null && !d.isEmpty()) {
+					b.append("\n  ").append(d);
+				}
+				b.append('\n');
+			}
+			sp.edit().putLong(K_LAST, newest).apply();
+			return b.length() == 0 ? null : b.toString();
+		} catch (Throwable e) {
+			return null;
+		}
+	}
+}

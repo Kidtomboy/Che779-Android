@@ -171,14 +171,15 @@ public class MidletThread extends HandlerThread implements Handler.Callback {
 
 	public static void resumeApp() {
 		MicroActivity activity = ContextHolder.getActivity();
-		if (Session.grid && activity != null && activity.isVisible()) {
+		boolean shown = activity != null && (activity.isVisible() || activity.isFloatingShown());
+		if (Session.grid && shown) {
 			for (Session s : Session.all()) {
 				if (s.thread != null) s.thread.handler.obtainMessage(START).sendToTarget();
 			}
 			return;
 		}
 		MidletThread instance = instance();
-		if (instance != null && activity != null && activity.isVisible())
+		if (instance != null && shown)
 			instance.handler.obtainMessage(START).sendToTarget();
 	}
 

@@ -2153,6 +2153,10 @@ public class MicroActivity extends AppCompatActivity {
 		return cur();
 	}
 
+	public boolean isFloatingShown() {
+		return floating;
+	}
+
 	public boolean isVisible() {
 		return visible;
 	}
