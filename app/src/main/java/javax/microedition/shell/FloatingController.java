@@ -70,6 +70,10 @@ final class FloatingController {
 		float aspect();
 
 		boolean fillFloat();
+
+		/** Đóng game của cửa sổ này (tôn trọng khoá tab). */
+		default void onCloseSession() {
+		}
 	}
 
 	private static FloatingController instance;
@@ -492,9 +496,9 @@ final class FloatingController {
 	private void menuItem(LinearLayout col, String text, Runnable action) {
 		TextView t = new TextView(ctx);
 		t.setText(text);
-		t.setTextColor(Color.WHITE);
+		t.setTextColor(0xFFD8DDE2);
 		t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-		t.setPadding(dp(14), dp(10), dp(14), dp(10));
+		t.setPadding(dp(16), dp(10), dp(16), dp(10));
 		t.setOnClickListener(v -> {
 			hideMenu();
 			action.run();
@@ -510,23 +514,37 @@ final class FloatingController {
 		}
 		LinearLayout col = new LinearLayout(ctx);
 		col.setOrientation(LinearLayout.VERTICAL);
-		col.setBackgroundColor(0xF01E2125);
+		android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+		cardBg.setColor(0xF51B1F23);
+		cardBg.setCornerRadius(dp(18));
+		cardBg.setStroke(dp(1), 0xFF2D343B);
+		col.setBackground(cardBg);
+		col.setPadding(0, dp(6), 0, dp(6));
+		java.util.List<com.che779.core.SessionInfo> infos = TaskCore.STORE.snapshot();
 		TextView hint = new TextView(ctx);
-		hint.setText(inApp ? "Chạm: thu game vào cửa sổ nổi" : "Chạm: mở cửa sổ nổi · Chạm đúp: mở app");
-		hint.setTextColor(0xFF8A929A);
-		hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-		hint.setPadding(dp(14), dp(8), dp(14), dp(4));
+		hint.setText(infos.size() + " PHIÊN ĐANG CHẠY");
+		hint.setTextColor(0xFF8B949C);
+		hint.setLetterSpacing(0.08f);
+		hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+		hint.setPadding(dp(16), dp(8), dp(16), dp(4));
 		col.addView(hint);
-		menuItem(col, "\u25A4 Tác vụ đang chạy (" + Session.count() + ")", () -> {
-			if (callbacks != null) {
-				callbacks.onDock();
-				handler.postDelayed(() -> callbacks.onPickTab(), 500);
-			}
-		});
-		menuItem(col, "\u2302 Về trang chủ (game vẫn chạy)", () -> RunningTasks.goHome(ctx));
+		for (final com.che779.core.SessionInfo si : infos) {
+			String st = si.state.label;
+			long mins = Math.max(0, android.os.SystemClock.elapsedRealtime() - si.startedAt) / 60000;
+			menuItem(col, si.name + "\n" + st + (si.online ? " · Online" : "") + " · " + mins + " phút", () ->
+					RunningTasks.openTab(ctx, IsoSlots.current(), si.id));
+		}
+		menuItem(col, "\u2302  Về trang chủ", () -> RunningTasks.goHome(ctx));
 		menuItem(col, "Mở lại app", () -> {
 			if (callbacks != null) {
 				callbacks.onDock();
+			}
+		});
+		menuItem(col, "\u2715  Đóng tất cả (trừ tab đã khoá)", () -> {
+			for (com.che779.core.SessionInfo si : TaskCore.STORE.snapshot()) {
+				if (!si.locked) {
+					RunningTasks.requestClose(ctx, IsoSlots.current(), si.id);
+				}
 			}
 		});
 		String[] treoNames = {"Treo: Vẽ bình thường", "Treo: Vẽ 20 FPS", "Treo: Không vẽ"};
@@ -651,61 +669,34 @@ final class FloatingController {
 		bar.setOrientation(LinearLayout.HORIZONTAL);
 		bar.setGravity(Gravity.CENTER_VERTICAL);
 		bar.setBackgroundColor(0xFF22272C);
-		if (!multi) {
-			bar.addView(iconButton(R.drawable.ic_c_left, v -> cycle(-1)));
-		}
+		bar.addView(iconButton(R.drawable.tki_back, v -> {
+			if (callbacks != null) {
+				callbacks.onDock();
+			}
+		}));
 		label = new TextView(ctx);
-		label.setTextColor(0xFF9CC5B5);
+		label.setTextColor(0xFFD8DDE2);
 		label.setGravity(Gravity.CENTER);
+		label.setSingleLine(true);
+		label.setEllipsize(android.text.TextUtils.TruncateAt.END);
 		label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-		label.setBackgroundColor(0x33243630);
 		label.setOnClickListener(v -> {
 			if (callbacks != null) {
 				callbacks.onPickTab();
 			}
 		});
 		label.setLayoutParams(new LinearLayout.LayoutParams(0, dp(32), 1f));
-		if (!multi) {
-			bar.addView(iconButton(R.drawable.ic_c_right, v -> cycle(1)), 1);
-		}
 		bar.addView(label);
-		TextView star = button("*", null);
-		star.setOnTouchListener((v, ev) -> {
-			// giữ = giữ phím như bàn phím (nhấn giữ để chuyển game đã gộp)
-			int a = ev.getActionMasked();
-			if (callbacks != null && (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_UP
-					|| a == MotionEvent.ACTION_CANCEL)) {
-				callbacks.onKeys(new int[]{javax.microedition.lcdui.Canvas.KEY_STAR},
-						a == MotionEvent.ACTION_DOWN);
-			}
-			return true;
-		});
-		bar.addView(star);
-		bar.addView(iconButton(R.drawable.ic_c_swap, v -> {
+		bar.addView(iconButton(R.drawable.tki_keyboard, v -> toggleKeypad()));
+		bar.addView(iconButton(R.drawable.tki_download, v -> showBubble()));
+		bar.addView(iconButton(R.drawable.tki_close, v -> {
 			if (callbacks != null) {
-				callbacks.onProxy();
+				callbacks.onCloseSession();
 			}
 		}));
-		final ImageView syncBtn = iconButton(callbacks != null && callbacks.isSync()
-				? R.drawable.ic_c_checked : R.drawable.ic_c_unchecked, null);
-		syncBtn.setOnClickListener(v -> {
-			if (callbacks != null) {
-				callbacks.onSyncDialog();
-			}
-		});
-		bar.addView(syncBtn);
-		bar.addView(iconButton(R.drawable.ic_c_sync, v -> {
-			if (callbacks != null) {
-				callbacks.onRestart();
-			}
-		}));
-		bar.addView(iconButton(R.drawable.ic_c_keyboard, v -> toggleKeypad()));
-		bar.addView(iconButton(R.drawable.ic_c_remove, v -> showBubble()));
-		bar.addView(iconButton(R.drawable.ic_c_full, v -> {
-			if (callbacks != null) {
-				callbacks.onDock();
-			}
-		}));
+		final ImageView more = iconButton(R.drawable.tki_more, null);
+		more.setOnClickListener(v -> showMore(more));
+		bar.addView(more);
 		column.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
 		if (host.getParent() instanceof ViewGroup) {
 			((ViewGroup) host.getParent()).removeView(host);
@@ -733,10 +724,20 @@ final class FloatingController {
 				windowLp.y = (int) (st[3] + e.getRawY() - st[1]);
 				wm.updateViewLayout(window, windowLp);
 			} else if (act == MotionEvent.ACTION_UP) {
+				DisplayMetrics m = ctx.getResources().getDisplayMetrics();
+				if (windowLp.y > m.heightPixels - dp(120)) {
+					showBubble();
+					return true;
+				}
 				sp.edit().putInt(K_X, windowLp.x).putInt(K_Y, windowLp.y).apply();
 			}
 			return true;
 		});
+		if (!dragHinted) {
+			dragHinted = true;
+			android.widget.Toast.makeText(ctx, "Kéo cửa sổ xuống đáy để thu thành bong bóng",
+					android.widget.Toast.LENGTH_LONG).show();
+		}
 		grip.setOnTouchListener(new View.OnTouchListener() {
 			float downX, downY;
 			int startW, startH;
@@ -777,6 +778,51 @@ final class FloatingController {
 		}
 	}
 
+	private void showMore(View anchor) {
+		android.widget.PopupMenu pm = new android.widget.PopupMenu(ctx, anchor);
+		android.view.Menu m = pm.getMenu();
+		if (!multi) {
+			m.add(0, 1, 0, "Tab trước");
+			m.add(0, 2, 1, "Tab sau");
+		}
+		m.add(0, 3, 2, "Phím *");
+		m.add(0, 4, 3, "Proxy cho tab");
+		m.add(0, 5, 4, "Đồng bộ phím");
+		m.add(0, 6, 5, "Khởi động lại");
+		pm.setOnMenuItemClickListener(it -> {
+			if (callbacks == null) {
+				return true;
+			}
+			switch (it.getItemId()) {
+				case 1:
+					callbacks.onCycle(-1);
+					break;
+				case 2:
+					callbacks.onCycle(1);
+					break;
+				case 3:
+					callbacks.onKeys(new int[]{javax.microedition.lcdui.Canvas.KEY_STAR}, true);
+					callbacks.onKeys(new int[]{javax.microedition.lcdui.Canvas.KEY_STAR}, false);
+					break;
+				case 4:
+					callbacks.onProxy();
+					break;
+				case 5:
+					callbacks.onSyncDialog();
+					break;
+				default:
+					callbacks.onRestart();
+					break;
+			}
+			return true;
+		});
+		try {
+			pm.show();
+		} catch (Exception ignored) {
+		}
+	}
+
+	private static boolean dragHinted;
 	private LinearLayout keypadHolder;
 	private View keypadView;
 
