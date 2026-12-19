@@ -39,6 +39,7 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.CompoundButton;
@@ -159,7 +160,7 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 		loadKeyLayout();
 		binding = ActivityConfigBinding.inflate(getLayoutInflater());
 		View view = binding.getRoot();
-		setContentView(view);
+		setContentView(wrapWithBar(view));
 		getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 		display = getWindowManager().getDefaultDisplay();
 		fragmentManager = getSupportFragmentManager();
@@ -771,6 +772,51 @@ public class ConfigActivity extends BaseActivity implements View.OnClickListener
 				.setPositiveButton(android.R.string.ok, (d, w) -> FileUtils.clearDirectory(dataDir))
 				.setNegativeButton(android.R.string.cancel, null);
 		builder.show();
+	}
+
+	/** Thanh dưới cố định theo bản mẫu: "Mặc định" khôi phục cài đặt, "Lưu và quay lại" ghi rồi thoát. */
+	private View wrapWithBar(View content) {
+		final float d = getResources().getDisplayMetrics().density;
+		android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+		col.setOrientation(android.widget.LinearLayout.VERTICAL);
+		col.setBackgroundColor(0xFF14171A);
+		col.addView(content, new android.widget.LinearLayout.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+		android.widget.LinearLayout bar = new android.widget.LinearLayout(this);
+		bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+		bar.setPadding((int) (14 * d), (int) (10 * d), (int) (14 * d), (int) (12 * d));
+		bar.setBackgroundColor(0xFF14171A);
+		android.widget.TextView def = barButton("Mặc định", 0xFF22272C, 0xFFD8DDE2, d);
+		def.setOnClickListener(v -> {
+			params = new ProfileModel(configDir);
+			loadParams(false);
+		});
+		android.widget.TextView save = barButton("Lưu và quay lại", 0xFF9CC5B5, 0xFF10201B, d);
+		save.setOnClickListener(v -> {
+			saveParams();
+			finish();
+		});
+		android.widget.LinearLayout.LayoutParams l1 = new android.widget.LinearLayout.LayoutParams(0,
+				(int) (48 * d), 1f);
+		l1.setMarginEnd((int) (8 * d));
+		bar.addView(def, l1);
+		bar.addView(save, new android.widget.LinearLayout.LayoutParams(0, (int) (48 * d), 2f));
+		col.addView(bar, new android.widget.LinearLayout.LayoutParams(
+				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+		return col;
+	}
+
+	private android.widget.TextView barButton(String text, int bg, int fg, float d) {
+		android.widget.TextView t = new android.widget.TextView(this);
+		t.setText(text);
+		t.setTextColor(fg);
+		t.setTextSize(15);
+		t.setGravity(android.view.Gravity.CENTER);
+		android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+		g.setColor(bg);
+		g.setCornerRadius(16 * d);
+		t.setBackground(g);
+		return t;
 	}
 
 	private void startMIDlet() {

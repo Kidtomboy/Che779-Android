@@ -117,6 +117,65 @@ final class FloatingController {
 		}
 	}
 
+	/** Bong bóng kèm chấm tròn ghi số phiên đang chạy ở góc phải dưới. */
+	private static final class BadgeDrawable extends android.graphics.drawable.Drawable {
+		private final android.graphics.drawable.Drawable base;
+		private final int count;
+		private final float density;
+		private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+		private final android.graphics.Paint ring = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+		private final android.graphics.Paint txt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+		BadgeDrawable(android.graphics.drawable.Drawable base, int count, float density) {
+			this.base = base;
+			this.count = count;
+			this.density = density;
+			fill.setColor(0xFF243630);
+			ring.setColor(0xFF9CC5B5);
+			ring.setStyle(android.graphics.Paint.Style.STROKE);
+			ring.setStrokeWidth(2 * density);
+			txt.setColor(0xFF9CC5B5);
+			txt.setTextAlign(android.graphics.Paint.Align.CENTER);
+			txt.setFakeBoldText(true);
+		}
+
+		@Override
+		protected void onBoundsChange(android.graphics.Rect b) {
+			base.setBounds(b);
+		}
+
+		@Override
+		public void draw(android.graphics.Canvas c) {
+			base.draw(c);
+			if (count <= 0) {
+				return;
+			}
+			android.graphics.Rect b = getBounds();
+			float r = Math.max(9 * density, b.width() * 0.2f);
+			float cx = b.right - r;
+			float cy = b.bottom - r;
+			c.drawCircle(cx, cy, r, fill);
+			c.drawCircle(cx, cy, r, ring);
+			txt.setTextSize(r * 1.15f);
+			c.drawText(String.valueOf(count), cx, cy + r * 0.4f, txt);
+		}
+
+		@Override
+		public void setAlpha(int a) {
+			base.setAlpha(a);
+		}
+
+		@Override
+		public void setColorFilter(android.graphics.ColorFilter f) {
+			base.setColorFilter(f);
+		}
+
+		@Override
+		public int getOpacity() {
+			return android.graphics.PixelFormat.TRANSLUCENT;
+		}
+	}
+
 	private void showExtras() {
 		if (key != 0) {
 			return;
@@ -283,7 +342,8 @@ final class FloatingController {
 			return;
 		}
 		bubble = new ImageView(ctx);
-		bubble.setImageResource(R.drawable.che779_bubble);
+		bubble.setImageDrawable(new BadgeDrawable(ctx.getResources().getDrawable(R.drawable.che779_bubble),
+				TaskCore.STORE.snapshot().size(), density));
 		bubble.setScaleType(ImageView.ScaleType.FIT_CENTER);
 		int size = baseSize();
 		bubbleLp = params(size, size, sp.getInt(K_BX, dp(8)), sp.getInt(K_BY, dp(200)));
