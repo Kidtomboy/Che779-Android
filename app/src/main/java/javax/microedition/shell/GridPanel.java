@@ -246,7 +246,17 @@ final class GridPanel extends LinearLayout {
 		}
 	}
 
+	/** Lưới rời khỏi màn hình: không để lệnh xếp lại đã hẹn chạy sau đó và giành lại các khung game. */
+	@Override
+	protected void onDetachedFromWindow() {
+		lastSessions = null;
+		relayoutPending = false;
+		super.onDetachedFromWindow();
+	}
+
 	void detachAll() {
+		lastSessions = null;
+		relayoutPending = false;
 		for (Cell c : cells.values()) {
 			c.removeAllViews();
 		}
