@@ -213,19 +213,40 @@ public final class Session {
 		s.dataSuffix = dataSuffix == null ? "" : dataSuffix;
 		Session prev = CURRENT.get();
 		CURRENT.set(s);
-		try {
-			s.queue = new EventQueue();
-			s.queue.startProcessing();
-		} finally {
-			CURRENT.set(prev);
-		}
-		ALL.put(s.id, s);
-		// Đăng ký ngay khi tạo để INIT/START và mọi giao diện dùng cùng nguồn dữ liệu.
+		// Đăng ký trước khi khởi động luồng sự kiện để không có cửa sổ phiên
+		// tồn tại trong engine nhưng chưa xuất hiện trong kho trạng thái trung tâm.
 		TaskCore.STORE.add(s.id, "", appPath, s.startedAt);
+		ALL.put(s.id, s);
 		if (active == null) {
 			active = s;
 		}
-		return s;
+		try {
+			s.queue = new EventQueue();
+			s.queue.startProcessing();
+			return s;
+		} catch (RuntimeException e) {
+			if (s.queue != null) {
+				s.queue.stopProcessing();
+			}
+			ALL.remove(s.id, s);
+			TaskCore.STORE.remove(s.id);
+			if (active == s) {
+				active = null;
+			}
+			throw e;
+		} catch (Error e) {
+			if (s.queue != null) {
+				s.queue.stopProcessing();
+			}
+			ALL.remove(s.id, s);
+			TaskCore.STORE.remove(s.id);
+			if (active == s) {
+				active = null;
+			}
+			throw e;
+		} finally {
+			CURRENT.set(prev);
+		}
 	}
 
 	private final Object pauseLock = new Object();
