@@ -117,3 +117,13 @@ Nguồn đối chiếu: source/Gradle, docs, tag, Release (APK thực tế chưa
 - HEAD đã rà soát: `5f985a905c0342f80c025ebecdaf7411d3bc58fc`. So sánh với base `e19c0fbc39f2c53893ddadc61f6506155eb3cde7` có 5 commit, 5 tệp thay đổi; chưa phải triển khai đầy đủ 12 thiết kế.
 - CI run 50588880681 đang chạy tại thời điểm ghi nhận; chưa kết luận build/unit test thành công.
 - Tiếp tục chỉ ghi kết quả đã có bằng chứng. Không đánh đồng source có class với tính năng đã nghiệm thu; không đánh đồng CI với kiểm thử thiết bị.
+
+
+## Bàn giao đợt 1 — sửa luồng đăng ký SessionStore (2026-12-20)
+
+- Cherry yêu cầu hoàn thành code trước, bỏ qua CI/build khi đợt chưa xong.
+- Đã phát hiện và sửa thiếu đăng ký: `Session.create()` giờ gọi `TaskCore.STORE.add(id, "", appPath, startedAt)`; `MicroActivity.addSession()` cập nhật tên sau khi thiết lập appName/label.
+- Đã thêm unit test `newlyRegisteredSessionCanEnterRunningState`.
+- Commit trên main: `06c48d28809ff7eb456e8dcc9e85500edafc1cd9`, `2f33028b6875f121707706dac289aacb5d01c8be`, `9880b79f3555a298a2a91ce9ee20c5b20ce4e7b7`.
+- Chưa chạy test, build, CI hoặc thiết bị. Trạng thái chỉ là `STATIC_REVIEW` + `TEST_ADDED_NOT_RUN`.
+- Việc tiếp theo: rà toàn bộ đường tạo/kết thúc phiên, đồng bộ LOCK/ONLINE, trạng thái lỗi INIT, publish giữa các tiến trình và màn hình Phiên. Không chuyển sang build cho đến khi Cherry xác nhận đợt code hoàn thành theo phạm vi.
