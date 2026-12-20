@@ -214,6 +214,7 @@ public class BubbleService extends Service {
 			mode = (mode + 1) % MicroActivity.POWER_NAMES.length;
 			a.cyclePowerMode();
 		}
+		Breadcrumbs.note(this, "BubbleService start action=" + act + " sessions=" + Session.count());
 		startForeground(notifId(), build(this, mode));
 		tick.removeCallbacks(tickTask);
 		tick.postDelayed(tickTask, intervalMs(this));

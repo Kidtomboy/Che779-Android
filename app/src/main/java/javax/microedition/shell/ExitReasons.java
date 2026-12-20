@@ -115,7 +115,14 @@ public final class ExitReasons {
 				b.append('\n');
 			}
 			sp.edit().putLong(K_LAST, newest).apply();
-			return b.length() == 0 ? null : b.toString();
+			if (b.length() == 0) {
+				return null;
+			}
+			String trail = Breadcrumbs.tail(c, 14);
+			if (!trail.isEmpty()) {
+				b.append("\nVết gần nhất:\n").append(trail);
+			}
+			return b.toString();
 		} catch (Throwable e) {
 			return null;
 		}

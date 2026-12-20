@@ -166,6 +166,7 @@ public class MicroActivity extends AppCompatActivity {
 		setupTabBar();
 		memoryGuard = new MemoryGuard(this);
 		memoryGuard.start();
+		Breadcrumbs.note(this, "MicroActivity onCreate");
 		// Dịch vụ nền giữ tiến trình game sống khi thoát ra menu; không phụ thuộc quyền bong bóng.
 		{
 			try {
@@ -2061,6 +2062,7 @@ public class MicroActivity extends AppCompatActivity {
 
 	@Override
 	protected void onStop() {
+		Breadcrumbs.note(this, "MicroActivity onStop tabs=" + tabs.size() + " floating=" + floating);
 		super.onStop();
 		startFloating(false);
 	}
@@ -2090,7 +2092,20 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	@Override
+	public void onTrimMemory(int level) {
+		super.onTrimMemory(level);
+		Breadcrumbs.note(this, "onTrimMemory " + level);
+	}
+
+	@Override
+	public void onLowMemory() {
+		super.onLowMemory();
+		Breadcrumbs.note(this, "onLowMemory");
+	}
+
+	@Override
 	public void onPause() {
+		Breadcrumbs.note(this, "MicroActivity onPause");
 		visible = false;
 		if (!floating) {
 			TaskCore.setForeground(false);
@@ -3509,6 +3524,8 @@ public class MicroActivity extends AppCompatActivity {
 
 	@Override
 	protected void onDestroy() {
+		Breadcrumbs.note(this, "MicroActivity onDestroy exiting=" + exiting + " finishing=" + isFinishing()
+				+ " sessions=" + Session.count());
 		if (memoryGuard != null) {
 			memoryGuard.stop();
 		}

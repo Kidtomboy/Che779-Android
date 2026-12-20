@@ -494,6 +494,7 @@ public class AppsListFragment extends Fragment {
 		super.onResume();
 		uiHandler.removeCallbacks(tasksTick);
 		uiHandler.post(tasksTick);
+		javax.microedition.shell.Breadcrumbs.note(requireContext(), "Menu hiện lên");
 		showExitReasons();
 	}
 

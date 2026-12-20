@@ -40,6 +40,7 @@ public final class Che779Diag {
 		Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
 			error("Uncaught in thread " + t.getName(), e);
 			CrashNote.record(e);
+			Breadcrumbs.note(ContextHolder.getAppContext(), "LỖI KHÔNG BẮT: " + e);
 			if (prev != null) {
 				prev.uncaughtException(t, e);
 			}
