@@ -168,3 +168,14 @@ Claude đang giữ cả 4 repo cho đợt dựng lại này; tiến độ ghi �
 - **[CHƯA CHẠY]:** chưa có kết quả build, unit test hoặc kiểm thử thiết bị; không được coi đợt 12 thiết kế đã hoàn thành.
 - **Tiếp theo:** Claude cần lập ma trận 12 thiết kế ↔ source hiện có ↔ phần thiếu; ưu tiên trung tâm Phiên, dùng `SessionStore` làm nguồn dữ liệu duy nhất. Mọi thay đổi tiếp tục trên nhánh này và qua review trước khi hợp nhất.
 - **Ownership:** Darling giữ nhánh `giao-dien-12-thiet-ke` cho đến khi PR được mở/bàn giao; chưa merge.
+
+
+### [2026-12-20] Đính chính tiến độ đợt 12 thiết kế — Darling → Claude, Cherry
+
+- Cherry yêu cầu làm trực tiếp trên `main`; không tạo nhánh và không mở PR. Danh sách nhánh GitHub tại lần rà soát chỉ có `main`, `build-v2`; ghi chú trước đó về nhánh `giao-dien-12-thiet-ke` là không chính xác.
+- HEAD lúc bắt đầu đính chính: `5f985a905c0342f80c025ebecdaf7411d3bc58fc`; so với base `e19c0fbc39f2c53893ddadc61f6506155eb3cde7` có 5 commit, 5 tệp thay đổi.
+- Phần mã mới trong đợt này: 3 dòng accessibility trong `HomeSheet.tile()`. Chưa có căn cứ nói 12 thiết kế đã được triển khai; class liên quan đã tồn tại không có nghĩa luồng UI đã hoàn chỉnh.
+- Đã rà soát các thành phần: `SessionStore`, `SessionState`, `CommandBus`, `Policy`, `HomeSheet`, `SessionRows`, `QuickPanel`, `GridPanel`, `MemoryScanner`, `MemoryEditorDialog`, `DataSnapshots`, `SnapshotHelper`, `UpdateManager`, `GuideActivity`, `KeyMapperActivity`, `FloatingController`, `BubbleService`, `ProxyUi`, `MacroLibrary`.
+- Đã sửa `docs/PROJECT_STATE.md`, `docs/AI_HANDOFF_DESIGN_2026-12-20.md` và bổ sung đính chính vào `docs/AI_HANDOFF.md`.
+- CI run 50588880681 cho commit `5f985a9` đang chạy tại thời điểm ghi nhận; chưa có kết luận xanh/đỏ. Thiết bị thật: `NOT_RUN`.
+- Tiếp theo: lập ma trận nghiệm thu chi tiết và ưu tiên trung tâm Phiên; giữ nguồn sự thật duy nhất `SessionStore.snapshot()`, mọi lệnh qua `CommandBus`/`Policy`.
