@@ -97,7 +97,7 @@ public final class Che779Backup {
 		return o;
 	}
 
-	private static void load(SharedPreferences sp, JSONObject o) throws Exception {
+	private static boolean load(SharedPreferences sp, JSONObject o) throws Exception {
 		SharedPreferences.Editor ed = sp.edit();
 		java.util.Iterator<String> it = o.keys();
 		while (it.hasNext()) {
@@ -134,7 +134,7 @@ public final class Che779Backup {
 					break;
 			}
 		}
-		ed.commit();
+		return ed.commit();
 	}
 
 	/** Ghi bản sao lưu ở luồng nền (an toàn khi gọi nhiều lần; lần ghi sau đè lần trước). */
@@ -191,22 +191,29 @@ public final class Che779Backup {
 			return; // chưa đọc được bộ nhớ: thử lại lần mở sau
 		}
 		synchronized (LOCK) {
-			try {
-				File f = new File(d, "backup.json");
-				if (f.isFile()) {
-					JSONObject root = new JSONObject(new String(readAll(f), "UTF-8"));
-					load(sp, root.optJSONObject("prefs") == null ? new JSONObject() : root.getJSONObject("prefs"));
-					if (root.optJSONObject("macro") != null) {
-						load(macro(c), root.getJSONObject("macro"));
-					}
-					File bg = new File(d, BG);
-					if (bg.isFile()) {
-						copy(bg, new File(c.getFilesDir(), KeypadStyle.FILE));
-					}
-				}
-			} catch (Throwable ignored) {
+			File f = new File(d, "backup.json");
+			// Không đóng dấu đã khôi phục khi chưa có bản sao lưu hoặc khi dữ liệu lỗi:
+			// lần mở sau vẫn phải được phép thử lại thay vì mất cơ hội phục hồi vĩnh viễn.
+			if (!f.isFile()) {
+				return;
 			}
-			sp.edit().putBoolean(MARK, true).commit();
+			try {
+				JSONObject root = new JSONObject(new String(readAll(f), "UTF-8"));
+				JSONObject prefs = root.optJSONObject("prefs") == null ? new JSONObject() : root.getJSONObject("prefs");
+				if (!load(sp, prefs)) {
+					return;
+				}
+				if (root.optJSONObject("macro") != null && !load(macro(c), root.getJSONObject("macro"))) {
+					return;
+				}
+				File bg = new File(d, BG);
+				if (bg.isFile()) {
+					copy(bg, new File(c.getFilesDir(), KeypadStyle.FILE));
+				}
+				sp.edit().putBoolean(MARK, true).commit();
+			} catch (Throwable ignored) {
+				// Giữ MARK=false để lần khởi động sau có thể thử lại bản sao lưu.
+			}
 		}
 	}
 
