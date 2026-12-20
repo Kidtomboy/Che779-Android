@@ -70,3 +70,11 @@ Bảng trên chỉ xác nhận **đã tìm thấy mã nguồn liên quan**, khô
 Lỗi gốc đã xác nhận bằng source: trước sửa, `Session.create()` đưa phiên vào `Session.ALL` nhưng không gọi `TaskCore.STORE.add()`; `MidletThread` gọi `STORE.transition(id, RUNNING)` sau INIT, nhưng store không có ID đó. Việc sửa đăng ký bảo đảm vòng đời bắt đầu ở `OPENING` trước INIT.
 
 **Chưa hoàn tất:** xác minh mọi đường tạo phiên (bao gồm tiến trình cô lập và phục hồi), trạng thái online/lock, xử lý lỗi INIT, dữ liệu publish liên tiến trình và UI trang Phiên. Không dùng kết quả source review để tuyên bố runtime đã hoạt động.
+
+
+### Bổ sung trong cùng đợt 1 — đồng bộ nhãn tùy chỉnh
+
+- Khi rà lại thứ tự thực thi, phát hiện tên được ghi vào STORE trước khi `pendingLabel` được áp dụng; đã chuyển `STORE.setName()` xuống sau khi gán nhãn, rồi mới publish snapshot.
+- Mở rộng `newlyRegisteredSessionCanEnterRunningState` để kiểm tra tên tùy chỉnh được giữ trong snapshot.
+- Commit bổ sung: `088ea1cbf0df5bc370dc8a02c119bf2d6c1a784c` (sửa thứ tự); `a36432b031a644d68d2e3575fc96d7594f2689d8` (mở rộng test).
+- Vẫn chưa chạy test/build/CI; CI tiếp tục `SKIPPED` cho đến khi hoàn thành đợt 1.
