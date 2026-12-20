@@ -1,36 +1,56 @@
 # Trạng thái dự án — Che779 Android
 
-**Phiên bản nguồn:** `1.4.2` (theo tệp `VERSION`; không suy ra trạng thái phát hành từ số phiên bản).
-**Nhánh công việc giao diện:** `giao-dien-12-thiet-ke`, tách từ `main` tại `e19c0fbc39f2c53893ddadc61f6506155eb3cde7`.
-**Phạm vi hiện tại:** triển khai từng phần theo 12 bản thiết kế giao diện do Cherry cung cấp; chưa có căn cứ để tuyên bố hoàn thành toàn bộ.
+**Phiên bản nguồn:** `1.4.2` (đọc từ `VERSION`; không đồng nghĩa đã phát hành).
+**Nhánh mặc định:** `main`.
+**HEAD tại lần rà soát:** `5f985a905c0342f80c025ebecdaf7411d3bc58fc`.
+**Đợt công việc:** đối chiếu và triển khai 12 thiết kế giao diện Cherry cung cấp.
+**Nguyên tắc:** commit tiếng Việt, làm trực tiếp trên `main` theo chỉ thị Cherry; không tạo nhánh/PR nếu Cherry không yêu cầu.
 
-## Nền tảng đã xác nhận trong source
+## Nền tảng mã nguồn đã xác nhận
 
-- Ứng dụng dựa trên J2ME Loader; lớp điều phối đa phiên nằm ở `javax.microedition.shell.*`.
-- Lõi trạng thái phiên có `com.che779.core.SessionStore`, `SessionInfo`, `SessionState`, `CommandBus` và `Policy`.
-- Giao diện mới đã có các thành phần `HomeSheet`, `SessionRows`, `QuickPanel`, `GridPanel`, `ProxyUi`, `MacroPanel`, `GuideActivity` và bộ màu/kích thước `tk_*`.
-- Các thành phần trên là hiện trạng mã nguồn; không đồng nghĩa mọi luồng đã được kiểm thử trên thiết bị.
+- Lõi phiên: `SessionStore`, `SessionInfo`, `SessionState`, `CommandBus`, `Policy` tại `app/src/main/java/com/che779/core/`.
+- Giao diện chính: `HomeSheet`, `SessionRows`; giao diện trong game: `MicroActivity`, `QuickPanel`, `GridPanel`, `FloatingController`.
+- Công cụ hiện có: `MemoryScanner`, `MemoryEditorDialog`, `DataSnapshots`, `SnapshotHelper`, `MacroLibrary`, `MacroEditor`, `ProxyStore`, `ProxyUi`, `ProxyTester`, `GuideActivity`, `UpdateManager`, `KeyMapperActivity`.
+- Bộ token giao diện: `app/src/main/res/values/c779_tokens.xml`.
+- Unit tests lõi hiện có: `CoreTest.java`, `SnapshotTest.java`, `DiagnosticLogStoreTest.java`.
 
-## Tiến độ đợt 12 thiết kế
+## Trạng thái triển khai 12 thiết kế
 
-- [x] Tạo nhánh riêng `giao-dien-12-thiet-ke`; không sửa trực tiếp `main`.
-- [x] Đọc cấu trúc source, kiến trúc và các thành phần giao diện hiện có.
-- [x] Bổ sung nhãn truy cập cho ô thao tác trong `HomeSheet` để TalkBack nhận diện.
-- [ ] Đối chiếu lần lượt 12 thiết kế với implementation thực tế, đánh dấu phần có sẵn / thiếu / sai hành vi.
-- [ ] Triển khai từng nhóm chức năng, không tạo bản sao nguồn dữ liệu phiên.
-- [ ] Chạy unit test, build CI và kiểm thử thiết bị; ghi rõ kết quả từng loại.
-- [ ] Cập nhật CHANGELOG, TESTING, DEBUG_LOG và tài liệu bàn giao sau khi có bằng chứng.
+| Nhóm thiết kế | Mã nguồn liên quan đã tìm thấy | Kết luận ban đầu |
+|---|---|---|
+| Thư viện / danh sách game | `HomeSheet`, `AppsListFragment`, `TileStyle` | Có nền tảng; cần đối chiếu bố cục và thao tác với mẫu |
+| Trung tâm Phiên | `SessionStore`, `SessionRows`, `QuickPanel` | Có mô hình phiên tập trung; cần xác minh mọi bề mặt cùng đọc snapshot |
+| Menu thao tác game | `HomeSheet`, `QuickPanel`, `MicroActivity` | Có thành phần; cần kiểm kê từng hành động và trạng thái |
+| Sửa bộ nhớ | `MemoryScanner`, `MemoryEditorDialog` | Có công cụ; cần xác minh lọc, kiểu dữ liệu, cảnh báo online |
+| Bản chụp / sao lưu | `DataSnapshots`, `SnapshotHelper`, `Che779Backup` | Có logic lưu; cần kiểm tra đường khôi phục và bảo toàn dữ liệu |
+| Cập nhật | `UpdateManager` | Có luồng cập nhật; cần xác minh hash, thông báo và xử lý lỗi |
+| Hướng dẫn / sự cố | `GuideActivity`, nhật ký chẩn đoán | Có hướng dẫn; cần đối chiếu đủ tình huống và hành động |
+| Trong game dọc/ngang, nhập văn bản | `MicroActivity`, bàn phím Che779 / `VirtualKeyboard` | Cần kiểm thử bố cục, xoay màn hình và luồng nhập chữ |
+| Soạn bố cục phím | `KeyMapperActivity`, `KeyMapper` | Có thành phần cấu hình; cần đối chiếu kéo/thả, lưu và mặc định |
+| Nhiều tab / lưới | `GridPanel`, `SessionStore`, `SessionRows` | Có nền tảng; cần kiểm tra chuyển đổi, thêm/đóng tab và đồng bộ |
+| Cửa sổ nổi / bong bóng | `FloatingController`, `BubbleService` | Có triển khai; cần kiểm thử vòng đời và quyền overlay |
+| Công cụ / Proxy / Macro / thông báo / thiết lập | `ProxyUi`, `MacroLibrary`, `QuickPanel`, `BubbleService`, `SettingsActivity` | Có nhiều phần; cần đánh giá riêng từng chức năng và trạng thái |
 
-## Ranh giới và rủi ro
+Bảng trên chỉ xác nhận **đã tìm thấy mã nguồn liên quan**, không xác nhận giao diện đã khớp thiết kế hoặc hành vi đã đạt nghiệm thu.
 
-- Không thay đổi kiến trúc vòng đời phiên hoặc gọi trực tiếp vào tiến trình game từ giao diện.
-- `SessionStore` là nguồn dữ liệu trạng thái phiên; không tạo danh sách phiên thứ hai trong từng màn hình.
-- Không coi hình thiết kế là bằng chứng một tính năng đã tồn tại hoặc hoạt động.
-- Build thành công không thay thế kiểm thử trên thiết bị thật.
-- Mọi thay đổi trong nhánh này cần được Claude review trước khi hợp nhất vào `main`.
+## Tiến độ và bằng chứng Git
 
-## Bằng chứng Git
+- Cherry yêu cầu làm trực tiếp trên `main`; không tạo nhánh mới và không chờ PR.
+- Không có nhánh `giao-dien-12-thiet-ke` trong danh sách nhánh GitHub tại lần kiểm tra này.
+- Base đối chiếu: `e19c0fbc39f2c53893ddadc61f6506155eb3cde7`.
+- HEAD được kiểm tra: `5f985a905c0342f80c025ebecdaf7411d3bc58fc`.
+- So sánh base → HEAD: 5 commit; các tệp thay đổi gồm `HomeSheet.java`, `CHANGELOG.md`, `docs/AI_CHANNEL.md`, `docs/PROJECT_STATE.md`, `docs/AI_HANDOFF_DESIGN_2026-12-20.md`.
+- Thay đổi mã trong `HomeSheet.tile()`: thêm `contentDescription` và focus cho ô thao tác. Chưa có bằng chứng kiểm thử TalkBack trên thiết bị.
+- CI cho HEAD `5f985a9`: workflow `Build bản dev (tự động)`, run [50588880681](https://github.com/Kidtomboy/Che779-Android/actions/runs/50588880681) đang chạy tại thời điểm ghi nhận; chưa kết luận xanh/đỏ.
+- Không tuyên bố build hoặc unit test thành công trước khi workflow hoàn tất.
 
-- Base: `e19c0fbc39f2c53893ddadc61f6506155eb3cde7`.
-- Nhánh: `giao-dien-12-thiet-ke`.
-- Commit và CI sẽ được bổ sung sau khi thao tác Git hoàn tất; không ghi SHA giả định.
+## Tiêu chí hoàn tất
+
+1. Có ma trận đối chiếu từng thiết kế: màn hình, thành phần hiện có, thiếu/sai, tệp/hàm dự kiến, tiêu chí nghiệm thu.
+2. Không tạo nguồn dữ liệu phiên thứ hai; các giao diện đọc từ `SessionStore.snapshot()`.
+3. Mọi lệnh trạng thái đi qua `CommandBus` và `Policy`; không gọi thẳng tiến trình game từ UI.
+4. Lệnh nguy hiểm tôn trọng khóa tab, trạng thái online và trạng thái vòng đời.
+5. Có unit test cho logic mới; CI chạy thành công trên đúng HEAD.
+6. Kiểm thử thiết bị được ghi riêng; không lấy CI thay cho thiết bị thật.
+7. Cập nhật `CHANGELOG.md`, `docs/TESTING.md`, `docs/DEBUG_LOG.md`, `docs/AI_CHANNEL.md` và tài liệu bàn giao tương ứng bằng bằng chứng thực tế.
+8. Commit và nội dung bàn giao dùng tiếng Việt.
