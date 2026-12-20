@@ -1,3 +1,24 @@
+# Bằng chứng CI — đợt giao diện 1.4.2 (2026-12-20)
+
+## Lượt build đã hoàn tất
+
+- Commit được kiểm tra: `5f985a905c0342f80c025ebecdaf7411d3bc58fc`.
+- Workflow: [Build bản dev (tự động), run 50588880681](https://github.com/Kidtomboy/Che779-Android/actions/runs/50588880681).
+- Kết quả: `success`.
+- Job `Build APK`: thành công.
+- Bước `Run unit tests and build main + clone APK`: thành công; lệnh workflow chạy `testDevDebugUnitTest assembleDevDebug` cho bản chính và `assembleDevDebug` cho bản clone.
+- Bước tạo SHA-256, upload artifact APK và lưu nhật ký build: thành công.
+- Phạm vi bằng chứng: unit test Gradle và build APK chính + clone trên CI. Không chứng minh giao diện khớp 12 ảnh, không chứng minh TalkBack thực tế và không thay thế kiểm thử thiết bị.
+- Các commit tài liệu sau `5f985a9` không đổi mã ứng dụng; workflow mới cho HEAD tài liệu phải được kiểm tra riêng.
+
+## Kiểm tra accessibility của HomeSheet
+
+| ID | Kiểm tra | Trạng thái | Bằng chứng / giới hạn |
+|---|---|---|---|
+| A11Y-1 | Ô thao tác có `contentDescription` theo nhãn và có thể focus | `STATIC_REVIEW` | Đọc `HomeSheet.tile()`; chưa chạy TalkBack |
+| A11Y-2 | TalkBack đọc đúng nhãn, không đọc lặp icon + nhãn | `NOT_RUN` | Cần thiết bị Android thật |
+| A11Y-3 | Điều hướng focus bằng bàn phím/phím điều hướng | `NOT_RUN` | Cần thiết bị thật và kiểm tra tương tác |
+
 # Kiểm thử
 
 ## Tự động
