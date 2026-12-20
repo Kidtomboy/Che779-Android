@@ -108,3 +108,12 @@ Nguồn đối chiếu: source/Gradle, docs, tag, Release (APK thực tế chưa
 - **P4 bản chính có cập nhật → bản clone cũng có** (CI main và Release `v*` build cả hai). **Bản V2 (`dev-*`) chỉ làm khi Cherry yêu cầu.**
 - Termux nằm ở P3 (`apps/termux/`), không còn ở P4.
 - **Nhật ký build:** P1, P2, P3 (Linux và Termux riêng), P4 đều đăng log lên Release tiền-phát-hành tên `buildlog` (P3: `buildlog-linux`, `buildlog-termux`) sau mỗi lần push vào main; xem ở trang Releases.
+
+
+## Đính chính quy trình và trạng thái — 2026-12-20
+
+- Theo chỉ thị mới nhất của Cherry, đợt giao diện làm trực tiếp trên `main`; không tạo nhánh riêng và không yêu cầu PR.
+- Danh sách nhánh GitHub tại thời điểm rà soát không có `giao-dien-12-thiet-ke`; tài liệu cũ ghi nhánh này là sai và đã được đính chính tại `docs/PROJECT_STATE.md` cùng `docs/AI_HANDOFF_DESIGN_2026-12-20.md`.
+- HEAD đã rà soát: `5f985a905c0342f80c025ebecdaf7411d3bc58fc`. So sánh với base `e19c0fbc39f2c53893ddadc61f6506155eb3cde7` có 5 commit, 5 tệp thay đổi; chưa phải triển khai đầy đủ 12 thiết kế.
+- CI run 50588880681 đang chạy tại thời điểm ghi nhận; chưa kết luận build/unit test thành công.
+- Tiếp tục chỉ ghi kết quả đã có bằng chứng. Không đánh đồng source có class với tính năng đã nghiệm thu; không đánh đồng CI với kiểm thử thiết bị.
