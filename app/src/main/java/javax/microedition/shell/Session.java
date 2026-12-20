@@ -220,6 +220,8 @@ public final class Session {
 			CURRENT.set(prev);
 		}
 		ALL.put(s.id, s);
+		// Đăng ký ngay khi tạo để INIT/START và mọi giao diện dùng cùng nguồn dữ liệu.
+		TaskCore.STORE.add(s.id, "", appPath, s.startedAt);
 		if (active == null) {
 			active = s;
 		}
