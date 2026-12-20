@@ -162,8 +162,7 @@ public class MicroActivity extends AppCompatActivity {
 		setupTabBar();
 		memoryGuard = new MemoryGuard(this);
 		memoryGuard.start();
-		// Dịch vụ nền giữ tiến trình game sống khi thoát ra menu; không phụ thuộc quyền bong bóng.
-		{
+		if (sp.getBoolean("pref_bubble_enabled", true) && FloatingController.canDraw(this)) {
 			try {
 				Intent svc = new Intent(this, IsoSlots.service(IsoSlots.current()));
 				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -1969,20 +1968,6 @@ public class MicroActivity extends AppCompatActivity {
 			rebuildGrid();
 		}
 		return true;
-	}
-
-	@Override
-	protected void onUserLeaveHint() {
-		super.onUserLeaveHint();
-		try {
-			Intent svc = new Intent(this, IsoSlots.service(IsoSlots.current()));
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-				startForegroundService(svc);
-			} else {
-				startService(svc);
-			}
-		} catch (Exception ignored) {
-		}
 	}
 
 	@Override
