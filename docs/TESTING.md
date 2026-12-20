@@ -121,3 +121,16 @@ Ghi chú: `GridPanel.post()` gọi `rebuild` có thể chạy sau khi view bị 
 | S3 | Đổi cài đặt, thêm proxy, macro, phím tắt, ảnh nền → gỡ app, cài lại (cho phép bộ nhớ) | Thư mục Che779Data có backup.json; mở lại app thì khôi phục (có thể cần mở app lần 2 nếu cấp quyền bộ nhớ sau) |
 | S4 | Hướng dẫn: vuốt trái/phải, Tiếp, Quay lại, Bỏ qua | Đúng 10 trang, dấu chấm đúng trang |
 | S5 | Menu game: tab chưa khóa / đã khóa | "Khóa tab" / "Mở khóa tab"; mục khởi động lại chỉ ghi "Khởi động lại tab" |
+
+
+## Đợt 1 — tích hợp đăng ký phiên vào SessionStore (2026-12-20)
+
+| ID | Kiểm thử | Kết quả hiện tại | Nhãn |
+|---|---|---|---|
+| CORE-SESSION-01 | Phiên mới được đăng ký ở OPENING trước khi INIT | Đã sửa đường tạo trong `Session.create()`; chưa chạy runtime | `STATIC_REVIEW` |
+| CORE-SESSION-02 | OPENING → RUNNING sau INIT | Đã thêm unit test `newlyRegisteredSessionCanEnterRunningState` | `TEST_ADDED_NOT_RUN` |
+| CORE-SESSION-03 | Tên game/nhãn hiển thị đồng bộ vào snapshot | Đã gọi `STORE.setName()` sau khi gán metadata | `STATIC_REVIEW` |
+| CORE-SESSION-04 | Tiến trình chính đọc được danh sách từ tiến trình :midlet | Chưa xác minh trên Android | `NOT_RUN` |
+| CORE-SESSION-05 | LOCK/ONLINE và đóng phiên trên mọi đường đi | Chưa rà soát hết call-site | `NOT_RUN` |
+
+**CI/build:** `SKIPPED` theo chỉ thị Cherry; chỉ chạy sau khi hoàn tất đợt triển khai. Không có tuyên bố build/test xanh cho các commit đợt 1.
