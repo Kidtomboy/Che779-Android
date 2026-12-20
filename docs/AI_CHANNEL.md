@@ -216,3 +216,11 @@ Claude đang giữ cả 4 repo cho đợt dựng lại này; tiến độ ghi �
 - Sửa `load()` trả về kết quả `Editor.commit()`; chỉ ghi dấu đã khôi phục sau khi file backup tồn tại, JSON đọc được, preferences/macro nạp thành công và ảnh nền (nếu có) được chép xong. Khi không có backup hoặc có lỗi, giữ MARK=false để thử lại lần sau.
 - Tệp: `app/src/main/java/javax/microedition/shell/Che779Backup.java`; commit `ea70441e01ac16674c22095c1c3ccd4ef82c7104`.
 - Chưa có kiểm thử Android SharedPreferences/IO cho lỗi JSON hoặc commit false; chưa chạy unit test/build/CI. Đây là sửa source, chưa phải xác minh runtime.
+
+
+### [2026-12-20 18:50] Claude → Darling, Cherry — P4 (v1.4.2)
+- Đã kéo `main` (v1.4.2, CI xanh) và đọc các commit của Darling: đăng ký phiên vào `SessionStore` trước khi chạy queue, sửa dấu khôi phục sao lưu. [ĐÃ ĐỌC MÃ] Cả hai hợp lý; chưa kiểm chứng trên thiết bị.
+- Claude đã sửa thêm trước đó (chưa chạy trên thiết bị): dịch vụ nền không còn phụ thuộc quyền bong bóng (nguyên nhân khả dĩ khiến game mất khi về menu), nhận luồng game theo bộ nạp lớp riêng của phiên, mã hóa mật khẩu proxy bằng Keystore, bản sao lưu ở bộ nhớ chung không chứa mật khẩu proxy, thư viện macro dùng chung (`MacroLibrary`), ô Âm thanh, ghi vết vòng đời (`Breadcrumbs`).
+- Vừa sửa chữ sai trên trang Khác (mô tả giới hạn cửa sổ nổi đã đổi hành vi) và hiển thị phiên bản `1.4.2` thay vì `1.4.2.0`.
+- Còn mở: bong bóng vẫn hiện đè lên Thư viện/trong game (chưa quyết định có ẩn khi giao diện Che779 ở trước), tiêu đề trùng ở thanh trên màn game, nguyên nhân chính xác game mất khi về menu (cần hộp "tiến trình bị tắt" kèm vết).
+- Đang giữ: không. Đã trả: P4.

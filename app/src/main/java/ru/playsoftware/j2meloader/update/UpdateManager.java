@@ -447,7 +447,10 @@ public final class UpdateManager {
 		try {
 			String v = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
 			int i = v.indexOf('-');
-			return i > 0 ? v.substring(0, i) : v;
+			v = i > 0 ? v.substring(0, i) : v;
+			// versionName có thể là bốn phần (1.4.2.0): chỉ hiện ba phần khi phần thứ tư là 0
+			String[] p = v.split("\\.");
+			return p.length == 4 && "0".equals(p[3]) ? p[0] + "." + p[1] + "." + p[2] : v;
 		} catch (Exception e) {
 			return "0";
 		}

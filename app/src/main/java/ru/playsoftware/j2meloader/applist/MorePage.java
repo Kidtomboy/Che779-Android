@@ -74,9 +74,9 @@ final class MorePage {
 				c.getResources().getBoolean(R.bool.default_fill_grid));
 		bool(g, R.drawable.tki_record, "Thanh công cụ nổi", "Macro, Bộ nhớ, Tốc độ nằm sẵn trong game",
 				"pref_tool_dock", true);
-		bool(g, R.drawable.tki_layers, "Mỗi game một cửa sổ nổi", "Từ 2 tab trở lên, tối đa 3 cửa sổ cùng lúc",
+		bool(g, R.drawable.tki_layers, "Mỗi game một cửa sổ nổi", "Từ 2 tab trở lên, mỗi tab một cửa sổ riêng",
 				"pref_multi_float", true);
-		SessionRows.settingRow(c, g, R.drawable.tki_window, "Số cửa sổ nổi tối đa", "Game vượt quá số này gộp lưới vào cửa sổ cuối",
+		SessionRows.settingRow(c, g, R.drawable.tki_window, "Số cửa sổ nổi tối đa", "Tab vượt quá số này vẫn chạy nền, mở lại từ bong bóng",
 				String.valueOf(floatMax()), () -> new AlertDialog.Builder(activity)
 						.setTitle("Số cửa sổ nổi tối đa")
 						.setSingleChoiceItems(new String[]{"2", "3", "4"}, floatMax() - 2, (d, which) -> {
