@@ -56,6 +56,24 @@ final class MemoryScanner {
 			}
 		}
 
+		/** Ghi lại đúng giá trị cũ (đã đúng kiểu) khi hoàn tác. */
+		boolean writeRaw(Object val) {
+			try {
+				if (array != null) {
+					Array.set(array, index, val);
+					return true;
+				}
+				Object o = owner == null ? null : owner.get();
+				if (owner != null && o == null) {
+					return false;
+				}
+				field.set(o, val);
+				return true;
+			} catch (Throwable t) {
+				return false;
+			}
+		}
+
 		boolean write(double v) {
 			try {
 				Class<?> t = type();
@@ -77,6 +95,37 @@ final class MemoryScanner {
 	}
 
 	private final List<Cand> cands = new ArrayList<>();
+	/** Mỗi lần sửa là một lô {vị trí, giá trị cũ}; hoàn tác lấy lô gần nhất. */
+	private final java.util.ArrayDeque<List<Object[]>> history = new java.util.ArrayDeque<>();
+	private static final int MAX_HISTORY = 20;
+
+	private void remember(List<Object[]> batch) {
+		if (batch.isEmpty()) {
+			return;
+		}
+		history.push(batch);
+		while (history.size() > MAX_HISTORY) {
+			history.removeLast();
+		}
+	}
+
+	boolean canUndo() {
+		return !history.isEmpty();
+	}
+
+	/** Trả về số vị trí đã khôi phục về giá trị trước lần sửa gần nhất. */
+	int undo() {
+		if (history.isEmpty()) {
+			return 0;
+		}
+		int ok = 0;
+		for (Object[] e : history.pop()) {
+			if (((Cand) e[0]).writeRaw(e[1])) {
+				ok++;
+			}
+		}
+		return ok;
+	}
 	private boolean truncated;
 
 	int count() {
@@ -263,16 +312,33 @@ final class MemoryScanner {
 
 	/** Sửa đúng một vị trí trong kết quả. */
 	boolean editAt(int index, double value) {
-		return index >= 0 && index < cands.size() && cands.get(index).write(value);
+		if (index < 0 || index >= cands.size()) {
+			return false;
+		}
+		Cand c = cands.get(index);
+		Object old = c.read();
+		boolean ok = c.write(value);
+		if (ok && old != null) {
+			List<Object[]> b = new ArrayList<>();
+			b.add(new Object[]{c, old});
+			remember(b);
+		}
+		return ok;
 	}
 
 	int editAll(double value) {
 		int ok = 0;
+		List<Object[]> b = new ArrayList<>();
 		for (Cand c : cands) {
+			Object old = c.read();
 			if (c.write(value)) {
 				ok++;
+				if (old != null) {
+					b.add(new Object[]{c, old});
+				}
 			}
 		}
+		remember(b);
 		return ok;
 	}
 

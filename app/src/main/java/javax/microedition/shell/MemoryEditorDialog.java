@@ -232,6 +232,15 @@ final class MemoryEditorDialog {
 		LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 46));
 		el.topMargin = dp(a, 10);
 		editCard.addView(bEdit, el);
+		TextView bUndo = button(a, "Hoàn tác lần sửa gần nhất", false);
+		LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 42));
+		ul.topMargin = dp(a, 8);
+		editCard.addView(bUndo, ul);
+		bUndo.setOnClickListener(v -> {
+			int n = sc.undo();
+			Toast.makeText(a, n > 0 ? "Đã hoàn tác " + n + " vị trí" : "Không có gì để hoàn tác",
+					Toast.LENGTH_SHORT).show();
+		});
 		col.addView(editCard);
 
 		TextView tip = text(a, "Mẹo: bảng này không chắn game. Tìm số hiện tại, chơi để số đổi (chạm vào game phía trên), nhập số mới rồi bấm Lọc lại; "

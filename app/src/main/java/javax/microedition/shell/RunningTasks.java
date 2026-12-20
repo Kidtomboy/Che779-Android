@@ -73,17 +73,20 @@ public final class RunningTasks {
 		}
 		beating = true;
 		Thread t = new Thread(() -> {
-			while (true) {
-				try {
-					Thread.sleep(4000);
-				} catch (InterruptedException e) {
-					return;
+			try {
+				while (true) {
+					try {
+						Thread.sleep(4000);
+					} catch (InterruptedException e) {
+						return;
+					}
+					if (TaskCore.STORE.snapshot().isEmpty()) {
+						return;
+					}
+					publish(app);
 				}
-				if (TaskCore.STORE.snapshot().isEmpty()) {
-					beating = false;
-					return;
-				}
-				publish(app);
+			} finally {
+				beating = false;
 			}
 		}, "che779-heartbeat");
 		t.setDaemon(true);

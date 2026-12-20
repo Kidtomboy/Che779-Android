@@ -59,6 +59,11 @@ public class AndroidMethodVisitor extends MethodVisitor {
 					"(Ljava/lang/Object;J)V", false);
 			return;
 		}
+		if (opcode == INVOKEVIRTUAL && name.equals("wait") && desc.equals("(JI)V")) {
+			mv.visitMethodInsn(INVOKESTATIC, "javax/microedition/shell/MidletClock", "wait",
+					"(Ljava/lang/Object;JI)V", false);
+			return;
+		}
 		switch (owner) {
 			case "java/lang/Class":
 				if (name.equals("getResourceAsStream")) {

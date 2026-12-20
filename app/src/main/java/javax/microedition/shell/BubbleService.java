@@ -287,7 +287,8 @@ public class BubbleService extends Service {
 			a.exitAll();
 		} else {
 			stopSelf();
-			Process.killProcess(Process.myPid());
+			ExitReasons.markSelfQuit(getApplicationContext());
+		Process.killProcess(Process.myPid());
 		}
 	}
 

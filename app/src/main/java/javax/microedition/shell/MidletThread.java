@@ -112,6 +112,7 @@ public class MidletThread extends HandlerThread implements Handler.Callback {
 		if (startAfterDestroy != null) {
 			Config.startApp(ContextHolder.getActivity(), startAfterDestroy[0], startAfterDestroy[1], false, startAfterDestroy[2]);
 		}
+		ExitReasons.markSelfQuit(ContextHolder.getAppContext());
 		Process.killProcess(Process.myPid());
 	}
 
@@ -129,6 +130,7 @@ public class MidletThread extends HandlerThread implements Handler.Callback {
 		if (startAfterDestroy != null) {
 			Config.startApp(ContextHolder.getActivity(), startAfterDestroy[0], startAfterDestroy[1], false, startAfterDestroy[2]);
 		}
+		ExitReasons.markSelfQuit(ContextHolder.getAppContext());
 		Process.killProcess(Process.myPid());
 	}
 
@@ -202,7 +204,8 @@ public class MidletThread extends HandlerThread implements Handler.Callback {
 			} catch (InterruptedException e) {
 				e.printStackTrace();
 			}
-			Process.killProcess(Process.myPid());
+			ExitReasons.markSelfQuit(ContextHolder.getAppContext());
+		Process.killProcess(Process.myPid());
 		}, "ForceDestroyTimer").start();
 		MicroActivity activity = ContextHolder.getActivity();
 		if (activity != null) {

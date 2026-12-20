@@ -511,7 +511,7 @@ public class AppsListFragment extends Fragment {
 		}
 		new AlertDialog.Builder(requireActivity())
 				.setTitle("Lần trước có tiến trình bị tắt")
-				.setMessage(msg + "\nGửi nội dung này cho Claude để tìm đúng nguyên nhân.")
+				.setMessage(msg + "\nNếu lỗi lặp lại, hãy sao chép nội dung này và báo trên trang GitHub của Che779.")
 				.setPositiveButton(android.R.string.ok, null)
 				.setNeutralButton("Sao chép", (d, w) -> {
 					android.content.ClipboardManager cm = (android.content.ClipboardManager)

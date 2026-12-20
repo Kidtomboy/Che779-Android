@@ -61,6 +61,22 @@ public final class ExitReasons {
 				&& r != ApplicationExitInfo.REASON_UNKNOWN;
 	}
 
+	private static final String SELF_FILE = "self_quit.mark";
+
+	/** Ghi lại rằng chính ứng dụng sắp tắt tiến trình, để không báo đó là sự cố. */
+	public static void markSelfQuit(Context c) {
+		try {
+			if (c != null) {
+				java.io.File f = new java.io.File(c.getFilesDir(), SELF_FILE);
+				try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+					o.write(1);
+				}
+				f.setLastModified(System.currentTimeMillis());
+			}
+		} catch (Throwable ignored) {
+		}
+	}
+
 	/** Mô tả những lần tắt bất thường chưa báo (từ lần hỏi trước), hoặc null nếu không có. Mỗi lần tắt chỉ báo một lần. */
 	public static String pending(Context c) {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
@@ -75,10 +91,16 @@ public final class ExitReasons {
 			long last = sp.getLong(K_LAST, 0L);
 			List<ApplicationExitInfo> l = am.getHistoricalProcessExitReasons(c.getPackageName(), 0, 10);
 			long newest = last;
+			java.io.File sf = new java.io.File(c.getFilesDir(), SELF_FILE);
+			long selfTs = sf.isFile() ? sf.lastModified() : 0L;
 			StringBuilder b = new StringBuilder();
 			SimpleDateFormat f = new SimpleDateFormat("HH:mm:ss dd/MM", Locale.getDefault());
 			for (ApplicationExitInfo i : l) {
 				newest = Math.max(newest, i.getTimestamp());
+				long ts = i.getTimestamp();
+				if (selfTs > 0 && ts >= selfTs - 3000 && ts <= selfTs + 30000) {
+					continue;
+				}
 				if (i.getTimestamp() <= last || !interesting(i.getReason())) {
 					continue;
 				}

@@ -1722,10 +1722,13 @@ public class MicroActivity extends AppCompatActivity {
 		} catch (Exception ignored) {
 		}
 		int wins = Math.min(n, cap);
+		if (n > cap) {
+			android.widget.Toast.makeText(this, "Đã đủ " + cap + " cửa sổ nổi; " + (n - cap)
+					+ " tab còn lại chạy nền, mở từ bong bóng hoặc thanh tab", android.widget.Toast.LENGTH_LONG).show();
+		}
 		java.util.LinkedHashMap<Integer, FloatingController.Callbacks> extras = new java.util.LinkedHashMap<>();
 		for (int i = 0; i < wins; i++) {
-			java.util.List<Session> sub = i < wins - 1
-					? java.util.Collections.singletonList(tabs.get(i)) : new java.util.ArrayList<>(tabs.subList(i, n));
+			java.util.List<Session> sub = java.util.Collections.singletonList(tabs.get(i));
 			FloatingController fc = i == 0 ? main : FloatingController.window(this, i);
 			ViewGroup h = fc.host();
 			GridPanel gp = new GridPanel(this, this::focusGrid);
@@ -2658,6 +2661,7 @@ public class MicroActivity extends AppCompatActivity {
 				Thread.sleep(2500);
 			} catch (InterruptedException ignored) {
 			}
+			ExitReasons.markSelfQuit(getApplicationContext());
 			android.os.Process.killProcess(android.os.Process.myPid());
 		}, "Che779-ForceExit").start();
 		finishAndRemoveTask();

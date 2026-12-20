@@ -84,6 +84,18 @@ public final class MidletClock {
 		monitor.wait(toRealMillis(millis));
 	}
 
+	/** Thay Object.wait(long, int) trong mã game: khoảng chờ tính theo thời gian game. */
+	public static void wait(Object monitor, long millis, int nanos) throws InterruptedException {
+		if (millis < 0 || nanos < 0 || nanos > 999999) {
+			throw new IllegalArgumentException();
+		}
+		if (millis == 0 && nanos == 0) {
+			monitor.wait(0);
+			return;
+		}
+		wait(monitor, Math.max(1L, millis + (nanos > 0 ? 1 : 0)));
+	}
+
 	public static void sleep(long millis) throws InterruptedException {
 		block();
 		Thread.sleep(toRealMillis(millis));
