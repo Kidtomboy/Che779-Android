@@ -50,6 +50,10 @@ public class AppClassLoader extends DexClassLoader {
 		owner = session;
 		session.oldResDir = new File(appDir, Config.MIDLET_RES_DIR);
 		session.classLoader = this;
+		if (Session.bound() == session) {
+			// luồng game và mọi luồng nó tạo ra sẽ mang bộ nạp lớp của phiên này: dùng để biết luồng nào thuộc phiên nào
+			Thread.currentThread().setContextClassLoader(this);
+		}
 		setDataDir(appDir);
 		File jar = new File(appDir, Config.MIDLET_RES_FILE);
 		session.resZip = jar.exists() ? new ZipFile(jar) : null;

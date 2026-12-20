@@ -33,7 +33,7 @@ final class ProxyStore {
 
 	static List<NetConfig> list(SharedPreferences sp) {
 		ArrayList<NetConfig> out = new ArrayList<>();
-		for (String line : sp.getString(LIST, "").split("\n")) {
+		for (String line : SecretBox.open(sp.getString(LIST, "")).split("\n")) {
 			NetConfig c = NetConfig.parse(line);
 			if (c != null) {
 				out.add(c);
@@ -47,7 +47,7 @@ final class ProxyStore {
 		for (NetConfig c : l) {
 			sb.append(c.serialize()).append('\n');
 		}
-		sp.edit().putString(LIST, sb.toString()).apply();
+		sp.edit().putString(LIST, SecretBox.seal(sb.toString())).apply();
 	}
 
 	/** Thêm nếu là mới (cùng host/cổng/user/pass/loại tính là trùng). Trả về true nếu đã thêm. */
@@ -114,7 +114,7 @@ final class ProxyStore {
 	// ---- theo từng tab
 
 	static NetConfig tabProxy(SharedPreferences sp, int no) {
-		return NetConfig.parse(sp.getString("che779_tab_proxy_" + no, ""));
+		return NetConfig.parse(SecretBox.open(sp.getString("che779_tab_proxy_" + no, "")));
 	}
 
 	static boolean tabEnabled(SharedPreferences sp, int no) {
@@ -126,7 +126,7 @@ final class ProxyStore {
 		if (c == null) {
 			e.remove("che779_tab_proxy_" + no).remove("che779_tab_proxy_on_" + no);
 		} else {
-			e.putString("che779_tab_proxy_" + no, c.serialize()).putBoolean("che779_tab_proxy_on_" + no, enabled);
+			e.putString("che779_tab_proxy_" + no, SecretBox.seal(c.serialize())).putBoolean("che779_tab_proxy_on_" + no, enabled);
 		}
 		e.apply();
 	}

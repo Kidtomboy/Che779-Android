@@ -168,12 +168,23 @@ public final class Session {
 		}
 	}
 
-	/** Ngắt mọi luồng đang chạy mã của game thuộc tab này. */
+	/**
+	 * Ngắt mọi luồng đang chạy mã của game thuộc tab này. Luồng được nhận ra theo bộ nạp lớp riêng của phiên;
+	 * chỉ khi luồng chưa mang bộ nạp lớp nào mới dò theo tên lớp trong stack.
+	 */
 	public void killThreads() {
 		try {
 			for (java.util.Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
 				Thread t = e.getKey();
 				if (t == Thread.currentThread() || t.isDaemon() && t.getName().startsWith("Che779")) {
+					continue;
+				}
+				ClassLoader cl = t.getContextClassLoader();
+				if (cl instanceof AppClassLoader) {
+					// luồng đã mang bộ nạp lớp của một phiên: chỉ ngắt nếu đúng phiên này
+					if ((Object) cl == (Object) classLoader) {
+						t.interrupt();
+					}
 					continue;
 				}
 				for (StackTraceElement el : e.getValue()) {

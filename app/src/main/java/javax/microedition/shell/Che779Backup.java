@@ -52,6 +52,23 @@ public final class Che779Backup {
 		return false;
 	}
 
+	private static boolean sensitive(String key) {
+		return key.equals(ProxyStore.LIST) || key.startsWith("che779_tab_proxy_") && !key.startsWith("che779_tab_proxy_on_");
+	}
+
+	/** Bản sao lưu nằm ở bộ nhớ chung nên không mang mật khẩu proxy; sau khôi phục cần nhập lại mật khẩu. */
+	private static String withoutPasswords(String stored) {
+		StringBuilder sb = new StringBuilder();
+		for (String line : SecretBox.open(stored).split("\n")) {
+			NetConfig c = NetConfig.parse(line);
+			if (c != null) {
+				c.pass = "";
+				sb.append(c.serialize()).append('\n');
+			}
+		}
+		return sb.toString();
+	}
+
 	private static JSONObject dump(SharedPreferences sp, boolean filter) throws Exception {
 		JSONObject o = new JSONObject();
 		for (Map.Entry<String, ?> e : sp.getAll().entrySet()) {
@@ -69,7 +86,7 @@ public final class Che779Backup {
 			} else if (v instanceof Float) {
 				a.put("f").put((double) (Float) v);
 			} else if (v instanceof String) {
-				a.put("s").put(v);
+				a.put("s").put(sensitive(e.getKey()) ? withoutPasswords((String) v) : v);
 			} else if (v instanceof Set) {
 				a.put("t").put(new JSONArray((Set<?>) v));
 			} else {
