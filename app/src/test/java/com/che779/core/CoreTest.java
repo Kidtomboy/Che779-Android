@@ -44,9 +44,11 @@ public class CoreTest {
 		SessionInfo created = s.add(41, "", "/games/demo.jar", 1234L);
 		assertNotNull(created);
 		assertEquals(SessionState.OPENING, created.state);
+		assertTrue(s.setName(41, "Tên tab tùy chỉnh"));
 		assertTrue(s.transition(41, SessionState.RUNNING));
 		SessionInfo running = s.get(41);
 		assertEquals("/games/demo.jar", running.appPath);
+		assertEquals("Tên tab tùy chỉnh", running.name);
 		assertEquals(SessionState.RUNNING, running.state);
 	}
 
