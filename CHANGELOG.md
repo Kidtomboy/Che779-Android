@@ -4,6 +4,7 @@ Chỉ ghi những gì **phiên bản hiện tại** có. Lịch sử các bản 
 
 ## [1.4.2] — Đang phát triển
 
+- Trang Phiên: thêm dòng đo RAM/CPU của các tiến trình game và cảnh báo khi máy sắp thiếu bộ nhớ (chưa kiểm chứng trên thiết bị).
 - Bắt đầu đợt đối chiếu 12 thiết kế giao diện; mới bổ sung nhãn truy cập và focus cho ô thao tác trong bảng trượt ở màn hình chính.
 - Chưa hoàn thành 12 thiết kế. Build/unit test đang chờ CI; TalkBack trên thiết bị chưa kiểm chứng.
 

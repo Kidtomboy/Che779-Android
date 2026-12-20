@@ -464,6 +464,40 @@ public class AppsListFragment extends Fragment {
 				.setNeutralButton("Đóng", null).show();
 	}
 
+	/** Dòng đo RAM và CPU của các tiến trình game kèm cảnh báo thiếu bộ nhớ, chỉ hiện khi có phiên đang chạy. */
+	private void updateMeter(Context ctx, int sessions) {
+		android.widget.TextView m = binding.sessionMeter;
+		if (sessions == 0) {
+			m.setVisibility(View.GONE);
+			return;
+		}
+		javax.microedition.shell.ResourceMeter.Reading r = javax.microedition.shell.ResourceMeter.read(ctx);
+		if (r.procs.isEmpty()) {
+			m.setVisibility(View.GONE);
+			return;
+		}
+		StringBuilder sb = new StringBuilder();
+		boolean iso = r.procs.size() > 1;
+		sb.append("RAM game ").append(javax.microedition.shell.ResourceMeter.mb(r.gameKb()))
+				.append(" · CPU ").append(r.gameCpu()).append("%")
+				.append(" · máy còn ").append(javax.microedition.shell.ResourceMeter.mb(r.availKb));
+		if (iso) {
+			for (javax.microedition.shell.ResourceMeter.Proc p : r.procs) {
+				sb.append("\n").append(p.name).append(": ").append(javax.microedition.shell.ResourceMeter.mb(p.pssKb))
+						.append(" · ").append(p.cpuPercent).append("%");
+			}
+		} else {
+			sb.append("\nCác tab dùng chung một tiến trình nên đây là số của cả nhóm.");
+		}
+		boolean warn = r.warn();
+		if (warn) {
+			sb.append("\nMáy sắp thiếu bộ nhớ: đóng bớt tab để hệ thống không tắt game.");
+		}
+		m.setText(sb);
+		m.setTextColor(ctx.getResources().getColor(warn ? R.color.tk_rose : R.color.tk_dim));
+		m.setVisibility(View.VISIBLE);
+	}
+
 	private void toolHint(String title, String msg) {
 		new AlertDialog.Builder(requireActivity()).setTitle(title).setMessage(msg)
 				.setPositiveButton(android.R.string.ok, null).show();
@@ -539,6 +573,7 @@ public class AppsListFragment extends Fragment {
 		final Context ctx = requireContext();
 		lastTasks = javax.microedition.shell.RunningTasks.read(ctx.getApplicationContext());
 		int n = lastTasks.size();
+		updateMeter(ctx, n);
 		int online = 0;
 		java.util.Map<String, Integer> counts = new java.util.HashMap<>();
 		for (javax.microedition.shell.RunningTasks.Task t : lastTasks) {

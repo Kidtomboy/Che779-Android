@@ -332,6 +332,20 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/session_meter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/tk_space_l"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="@dimen/tk_space_l"
+            android:background="@drawable/tk_card"
+            android:lineSpacingMultiplier="1.15"
+            android:padding="12dp"
+            android:textColor="@color/tk_dim"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
