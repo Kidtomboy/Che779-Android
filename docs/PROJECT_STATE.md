@@ -1,23 +1,36 @@
 # Trạng thái dự án — Che779 Android
 
-**Phiên bản:** bản chính `1.3.6` (`versionCode 136`); V2 `2.0.1` (`versionCode 201`, overlay `tests/v2/overlay`). Xem bảng đối chiếu trong `AI_HANDOFF.md` (2026-11-23). Trạng thái: tạm ổn, đã phát hành thử và đang thu phản hồi.
+**Phiên bản nguồn:** `1.4.2` (theo tệp `VERSION`; không suy ra trạng thái phát hành từ số phiên bản).
+**Nhánh công việc giao diện:** `giao-dien-12-thiet-ke`, tách từ `main` tại `e19c0fbc39f2c53893ddadc61f6506155eb3cde7`.
+**Phạm vi hiện tại:** triển khai từng phần theo 12 bản thiết kế giao diện do Cherry cung cấp; chưa có căn cứ để tuyên bố hoàn thành toàn bộ.
 
-## Tóm tắt
+## Nền tảng đã xác nhận trong source
 
-Ứng dụng Android chạy game J2ME đa tab, dựa trên J2ME Loader 1.8.2. Các tính năng chính (đa tab, lưới, bong bóng, treo/ẩn/ngủ, proxy theo tab) đã được chủ dự án thử trên máy thật. CI build và unit test xanh.
+- Ứng dụng dựa trên J2ME Loader; lớp điều phối đa phiên nằm ở `javax.microedition.shell.*`.
+- Lõi trạng thái phiên có `com.che779.core.SessionStore`, `SessionInfo`, `SessionState`, `CommandBus` và `Policy`.
+- Giao diện mới đã có các thành phần `HomeSheet`, `SessionRows`, `QuickPanel`, `GridPanel`, `ProxyUi`, `MacroPanel`, `GuideActivity` và bộ màu/kích thước `tk_*`.
+- Các thành phần trên là hiện trạng mã nguồn; không đồng nghĩa mọi luồng đã được kiểm thử trên thiết bị.
 
-## Đang gặp
+## Tiến độ đợt 12 thiết kế
 
-Xem [DEBUG_LOG](DEBUG_LOG.md): bản ghép nhiều game con, bàn phím thụt, lưới → danh sách. Chủ dự án quyết định chờ yêu cầu rồi mới sửa.
+- [x] Tạo nhánh riêng `giao-dien-12-thiet-ke`; không sửa trực tiếp `main`.
+- [x] Đọc cấu trúc source, kiến trúc và các thành phần giao diện hiện có.
+- [x] Bổ sung nhãn truy cập cho ô thao tác trong `HomeSheet` để TalkBack nhận diện.
+- [ ] Đối chiếu lần lượt 12 thiết kế với implementation thực tế, đánh dấu phần có sẵn / thiếu / sai hành vi.
+- [ ] Triển khai từng nhóm chức năng, không tạo bản sao nguồn dữ liệu phiên.
+- [ ] Chạy unit test, build CI và kiểm thử thiết bị; ghi rõ kết quả từng loại.
+- [ ] Cập nhật CHANGELOG, TESTING, DEBUG_LOG và tài liệu bàn giao sau khi có bằng chứng.
 
-## Chưa kiểm chứng
+## Ranh giới và rủi ro
 
-Xem [TESTING](TESTING.md): các tính năng ghi "chưa được xác nhận" trong `CHANGELOG.md`, cách ly nhiều game cùng lúc, vòng đời, quyền trên từng hãng máy.
+- Không thay đổi kiến trúc vòng đời phiên hoặc gọi trực tiếp vào tiến trình game từ giao diện.
+- `SessionStore` là nguồn dữ liệu trạng thái phiên; không tạo danh sách phiên thứ hai trong từng màn hình.
+- Không coi hình thiết kế là bằng chứng một tính năng đã tồn tại hoặc hoạt động.
+- Build thành công không thay thế kiểm thử trên thiết bị thật.
+- Mọi thay đổi trong nhánh này cần được Claude review trước khi hợp nhất vào `main`.
 
-## Việc lớn còn lại
+## Bằng chứng Git
 
-Thay `killThreads()` bằng cách quản lý luồng rõ ràng; tách `MicroActivity` khi đã có test vòng đời; bảng quyền Manifest; tắt mã chẩn đoán mặc định.
-
-## Nguồn sự thật
-
-Mã nguồn và commit là bằng chứng về cách làm; log CI là bằng chứng về build; chỉ máy thật mới là bằng chứng về hành vi. Khi mâu thuẫn, tin mã nguồn và CI.
+- Base: `e19c0fbc39f2c53893ddadc61f6506155eb3cde7`.
+- Nhánh: `giao-dien-12-thiet-ke`.
+- Commit và CI sẽ được bổ sung sau khi thao tác Git hoàn tất; không ghi SHA giả định.
