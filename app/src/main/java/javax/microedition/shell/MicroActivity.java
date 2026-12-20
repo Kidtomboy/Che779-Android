@@ -612,11 +612,12 @@ public class MicroActivity extends AppCompatActivity {
 		Session session = Session.create(appPath, nextDataSuffix(appPath, slotNo));
 		session.appName = appName;
 		session.slot = slotNo;
-		TaskCore.STORE.setName(session.id, TaskCore.displayName(session));
-		RunningTasks.publish(getApplicationContext());
 		if (pendingLabel != null && !pendingLabel.isEmpty()) {
 			session.label = pendingLabel;
 		}
+		// Ghi tên sau khi áp dụng nhãn tùy chỉnh để snapshot hiển thị đúng tên tab.
+		TaskCore.STORE.setName(session.id, TaskCore.displayName(session));
+		RunningTasks.publish(getApplicationContext());
 		session.setLocked(pendingLock);
 		pendingLock = false;
 		pendingSlot = 0;
