@@ -152,3 +152,11 @@ Ghi chú: `GridPanel.post()` gọi `rebuild` có thể chạy sau khi view bị 
 - Commit: `d14dea986222adda64cfc4b4c8d292cdd4df2b04`.
 - Đây là sửa thứ tự và dọn dẹp khi lỗi ở mức source review; chưa có kiểm thử runtime tạo queue thất bại, chưa chạy unit test/build/CI. Theo yêu cầu Cherry, không chủ động chạy CI khi các đợt code chưa hoàn tất.
 - Các nhóm thiết kế còn lại (Memory Editor, Snapshot/Backup, Proxy, Macro, Keyboard/Key Mapper, Floating Window, Update/Guide, Library/UI và kiểm thử đa phiên trên thiết bị) chưa được nghiệm thu; không đánh dấu hoàn tất chỉ vì đã có class tương ứng.
+
+
+## Bổ sung — bảo đảm thử lại khôi phục bản sao lưu lỗi (2026-12-20)
+
+- Phát hiện tĩnh: `Che779Backup.restoreIfFresh()` trước đây luôn ghi `che779_restored_v1=true` sau khối `catch (Throwable)`, kể cả khi JSON hỏng, nạp SharedPreferences thất bại hoặc chép ảnh nền lỗi. Điều này khiến lần khởi động sau bỏ qua khôi phục vĩnh viễn.
+- Sửa `load()` trả về kết quả `Editor.commit()`; chỉ ghi dấu đã khôi phục sau khi file backup tồn tại, JSON đọc được, preferences/macro nạp thành công và ảnh nền (nếu có) được chép xong. Khi không có backup hoặc có lỗi, giữ MARK=false để thử lại lần sau.
+- Tệp: `app/src/main/java/javax/microedition/shell/Che779Backup.java`; commit `ea70441e01ac16674c22095c1c3ccd4ef82c7104`.
+- Chưa có kiểm thử Android SharedPreferences/IO cho lỗi JSON hoặc commit false; chưa chạy unit test/build/CI. Đây là sửa source, chưa phải xác minh runtime.
