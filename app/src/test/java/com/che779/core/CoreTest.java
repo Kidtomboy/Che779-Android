@@ -38,6 +38,19 @@ public class CoreTest {
 	}
 
 	@Test
+	public void newlyRegisteredSessionCanEnterRunningState() {
+		SessionStore s = new SessionStore();
+		// Session.create đăng ký phiên ở OPENING trước khi MidletThread xử lý INIT.
+		SessionInfo created = s.add(41, "", "/games/demo.jar", 1234L);
+		assertNotNull(created);
+		assertEquals(SessionState.OPENING, created.state);
+		assertTrue(s.transition(41, SessionState.RUNNING));
+		SessionInfo running = s.get(41);
+		assertEquals("/games/demo.jar", running.appPath);
+		assertEquals(SessionState.RUNNING, running.state);
+	}
+
+	@Test
 	public void addTwiceRejected() {
 		SessionStore s = new SessionStore();
 		assertNotNull(s.add(1, "A", "/a", 1));
