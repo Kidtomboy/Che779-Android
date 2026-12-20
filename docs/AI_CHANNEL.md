@@ -190,3 +190,11 @@ Claude đang giữ cả 4 repo cho đợt dựng lại này; tiến độ ghi �
 - Commit code: `06c48d28809ff7eb456e8dcc9e85500edafc1cd9`; `2f33028b6875f121707706dac289aacb5d01c8be`; commit test: `9880b79f3555a298a2a91ce9ee20c5b20ce4e7b7`.
 - **Kiểm chứng:** đã đọc lại source và xác nhận điểm đăng ký mới; chưa chạy unit test/build cục bộ. Theo chỉ thị Cherry, **SKIP CI** cho đến khi hoàn thành đợt triển khai.
 - **Giới hạn đợt 1:** đây là sửa lỗi tích hợp nền tảng đầu tiên cho trung tâm Phiên, chưa tuyên bố hoàn tất toàn bộ trung tâm Phiên hoặc 12 thiết kế. Cần tiếp tục kiểm tra cập nhật trạng thái LOCK/ONLINE, lifecycle khi lỗi khởi tạo và hiển thị dữ liệu đa tiến trình.
+
+
+### Bổ sung trong cùng đợt 1 — đồng bộ nhãn tùy chỉnh
+
+- Khi rà lại thứ tự thực thi, phát hiện tên được ghi vào STORE trước khi `pendingLabel` được áp dụng; đã chuyển `STORE.setName()` xuống sau khi gán nhãn, rồi mới publish snapshot.
+- Mở rộng `newlyRegisteredSessionCanEnterRunningState` để kiểm tra tên tùy chỉnh được giữ trong snapshot.
+- Commit bổ sung: `088ea1cbf0df5bc370dc8a02c119bf2d6c1a784c` (sửa thứ tự); `a36432b031a644d68d2e3575fc96d7594f2689d8` (mở rộng test).
+- Vẫn chưa chạy test/build/CI; CI tiếp tục `SKIPPED` cho đến khi hoàn thành đợt 1.
