@@ -21,3 +21,14 @@ Chủ dự án quyết định: các lỗi dưới đây **chưa sửa, chờ c�
 - Hai bản clone không dùng chung dữ liệu (cài trùng game sẽ tốn gấp đôi dung lượng).
 - Tùy chọn đổi thư mục dữ liệu chỉ có tác dụng ở chế độ lưu trữ cũ (Android 10 trở xuống).
 - Mã chẩn đoán (`Che779Diag`, log nạp lớp, đếm lớp dex, thread dump) vẫn bật; nên chuyển sang bật bằng cờ trong Cài đặt trước khi phát hành rộng.
+
+
+## 2026-12-20 — Đợt 1: phiên không được đăng ký vào kho trạng thái trung tâm
+
+- **Mức độ:** HIGH (lỗi tích hợp logic; chưa tái hiện runtime).
+- **Độ tin cậy:** HIGH đối với phát hiện tĩnh; runtime reproduction: NOT_RUN.
+- **Bằng chứng trước sửa:** `Session.create()` chỉ thêm vào `ALL`; không có `TaskCore.STORE.add()` ở đường tạo phiên. `MidletThread` gọi `TaskCore.STORE.transition(session.id, RUNNING)` sau INIT. `SessionStore.transition()` trả false khi không tìm thấy ID. `TaskCore.setForeground()`, listener và `RunningTasks.publish()` đều đọc từ STORE.
+- **Ảnh hưởng dự kiến:** phiên mới không xuất hiện trong snapshot tập trung; các chuyển trạng thái sau đó bị bỏ qua; giao diện/heartbeat liên tiến trình có thể nhận danh sách rỗng hoặc thiếu phiên.
+- **Sửa:** thêm `STORE.add()` trong `Session.create()` với trạng thái mặc định OPENING; đồng bộ tên tại `MicroActivity.addSession()` sau khi gán appName/label.
+- **Kiểm thử:** thêm `newlyRegisteredSessionCanEnterRunningState` vào `CoreTest.java`; chưa chạy.
+- **Không khẳng định:** chưa xác minh bằng thiết bị hoặc runtime log. Không chạy CI trong lúc đợt triển khai còn dang dở.
