@@ -198,3 +198,13 @@ Claude đang giữ cả 4 repo cho đợt dựng lại này; tiến độ ghi �
 - Mở rộng `newlyRegisteredSessionCanEnterRunningState` để kiểm tra tên tùy chỉnh được giữ trong snapshot.
 - Commit bổ sung: `088ea1cbf0df5bc370dc8a02c119bf2d6c1a784c` (sửa thứ tự); `a36432b031a644d68d2e3575fc96d7594f2689d8` (mở rộng test).
 - Vẫn chưa chạy test/build/CI; CI tiếp tục `SKIPPED` cho đến khi hoàn thành đợt 1.
+
+
+## Bổ sung đợt triển khai — an toàn thứ tự khởi tạo phiên (2026-12-20)
+
+- Rà soát sâu hơn `Session.create()` cho thấy phiên đã được đưa vào `ALL` và `SessionStore` sau khi gọi `EventQueue.startProcessing()`. Dù INIT hiện được gửi sau khi hàm trả về, thứ tự này vẫn tạo cửa sổ không nhất quán và không dọn kho nếu khởi tạo queue ném lỗi.
+- Đã đổi thứ tự: đăng ký vào `TaskCore.STORE` và `Session.ALL` trước khi khởi động event queue; nếu khởi tạo/khởi động ném `RuntimeException` hoặc `Error`, dừng queue (nếu đã tạo), gỡ phiên khỏi hai kho, khôi phục trạng thái active nếu phiên mới vừa chiếm active, rồi ném lỗi tiếp để không che nguyên nhân.
+- Tệp: `app/src/main/java/javax/microedition/shell/Session.java`.
+- Commit: `d14dea986222adda64cfc4b4c8d292cdd4df2b04`.
+- Đây là sửa thứ tự và dọn dẹp khi lỗi ở mức source review; chưa có kiểm thử runtime tạo queue thất bại, chưa chạy unit test/build/CI. Theo yêu cầu Cherry, không chủ động chạy CI khi các đợt code chưa hoàn tất.
+- Các nhóm thiết kế còn lại (Memory Editor, Snapshot/Backup, Proxy, Macro, Keyboard/Key Mapper, Floating Window, Update/Guide, Library/UI và kiểm thử đa phiên trên thiết bị) chưa được nghiệm thu; không đánh dấu hoàn tất chỉ vì đã có class tương ứng.
