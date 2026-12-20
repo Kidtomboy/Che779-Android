@@ -2043,6 +2043,20 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	@Override
+	protected void onUserLeaveHint() {
+		super.onUserLeaveHint();
+		try {
+			Intent svc = new Intent(this, IsoSlots.service(IsoSlots.current()));
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+				startForegroundService(svc);
+			} else {
+				startService(svc);
+			}
+		} catch (Exception ignored) {
+		}
+	}
+
+	@Override
 	protected void onStop() {
 		super.onStop();
 		startFloating(false);

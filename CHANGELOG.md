@@ -2,6 +2,11 @@
 
 Chỉ ghi những gì **phiên bản hiện tại** có. Lịch sử các bản trước không còn được lưu ở đây.
 
+## [1.4.1.1] — Đang phát triển (chưa kiểm chứng trên máy thật)
+
+- Giữ game sống khi về menu: dịch vụ nền luôn bật khi mở game (không phụ thuộc quyền bong bóng), bật lại khi rời màn hình; giữ CPU khi tắt màn hình.
+- Ô Âm thanh trong bảng nhanh.
+
 ## [1.4.1] — Đang phát triển (chưa kiểm chứng trên máy thật)
 
 - Giao diện mới theo bản mẫu: Thư viện, Phiên, Công cụ, Khác; thanh trên game, bảng nhanh, hộp "Rời khỏi game" ba lựa chọn, bong bóng có danh sách phiên.

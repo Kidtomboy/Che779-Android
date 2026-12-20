@@ -146,6 +146,51 @@ public class BubbleService extends Service {
 		return b.build();
 	}
 
+	private android.os.PowerManager.WakeLock lock;
+	private boolean screenReceiver;
+	private final android.content.BroadcastReceiver screenWatch = new android.content.BroadcastReceiver() {
+		@Override
+		public void onReceive(Context c, Intent i) {
+			if (i != null && Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+				holdCpu(true);
+			} else if (i != null && Intent.ACTION_SCREEN_ON.equals(i.getAction())) {
+				holdCpu(false);
+			}
+		}
+	};
+
+	/** Tắt màn hình: giữ CPU chạy để game nền không bị đứng. Bật lại màn hình thì thả ra. */
+	private void holdCpu(boolean on) {
+		try {
+			if (on && lock == null) {
+				android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+				if (pm != null) {
+					lock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "Che779:game");
+					lock.setReferenceCounted(false);
+					lock.acquire(6 * 60 * 60 * 1000L);
+				}
+			} else if (!on && lock != null) {
+				if (lock.isHeld()) {
+					lock.release();
+				}
+				lock = null;
+			}
+		} catch (RuntimeException ignored) {
+		}
+	}
+
+	@Override
+	public void onCreate() {
+		super.onCreate();
+		try {
+			android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF);
+			f.addAction(Intent.ACTION_SCREEN_ON);
+			registerReceiver(screenWatch, f);
+			screenReceiver = true;
+		} catch (RuntimeException ignored) {
+		}
+	}
+
 	@Override
 	public int onStartCommand(Intent intent, int flags, int startId) {
 		String act = intent == null ? null : intent.getAction();
@@ -177,6 +222,14 @@ public class BubbleService extends Service {
 
 	@Override
 	public void onDestroy() {
+		holdCpu(false);
+		if (screenReceiver) {
+			try {
+				unregisterReceiver(screenWatch);
+			} catch (RuntimeException ignored) {
+			}
+			screenReceiver = false;
+		}
 		tick.removeCallbacks(tickTask);
 		startedAt = 0;
 		super.onDestroy();
