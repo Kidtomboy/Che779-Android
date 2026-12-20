@@ -51,6 +51,9 @@
         <activity
             android:name="javax.microedition.shell.ProxyManagerActivity"
             android:exported="false" />
+        <activity
+            android:name="javax.microedition.shell.MacroLibraryActivity"
+            android:exported="false" />
 
         <activity
             android:name=".GuideActivity"

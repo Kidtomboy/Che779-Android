@@ -400,7 +400,7 @@ public class AppsListFragment extends Fragment {
 		binding.toolsBox.addView(SessionRows.pair(ctx, zip, guide));
 		View macro = SessionRows.toolCard(ctx, R.drawable.tki_info, "Macro",
 				"Ghi và phát lại phím, cảm ứng", "game online: cảnh báo", R.color.tk_sand,
-				() -> toolHint("Macro", "Mở trong game: thanh công cụ nổi, nút Macro. Ghi phím và chạm màn hình, sửa từng bước, phát lại. Game online có thể coi là gian lận, hãy cân nhắc."));
+				() -> startActivity(new Intent(activity, javax.microedition.shell.MacroLibraryActivity.class)));
 		View speed = SessionRows.toolCard(ctx, R.drawable.tki_info, "Tốc độ giả lập",
 				"Nhanh hoặc chậm hơn cho game", "offline", R.color.tk_sky,
 				() -> toolHint("Tốc độ giả lập", "Mở trong game: thanh công cụ nổi, nút Tốc độ. Chỉ có tác dụng với game đã cài bằng bản có hỗ trợ; game cũ cần Cài lại."));

@@ -37,6 +37,7 @@ final class MacroManager {
 
 	MacroManager(MicroActivity act) {
 		this.act = act;
+		this.speed = MacroLibrary.defaultSpeed(act);
 	}
 
 	boolean isRecording() {
@@ -287,49 +288,24 @@ final class MacroManager {
 		return out;
 	}
 
-	/** Tên các macro đã lưu có đặt tên, dùng chung giữa các tab. */
+	/** Tên các macro đã lưu có đặt tên, dùng chung giữa các tab và với màn Macro ở menu. */
 	List<String> savedNames() {
-		List<String> l = new ArrayList<>();
-		String s = prefs().getString("lib_names", "");
-		if (s != null) {
-			for (String n : s.split("\n")) {
-				if (!n.isEmpty()) {
-					l.add(n);
-				}
-			}
-		}
-		return l;
+		return MacroLibrary.names(act);
 	}
 
 	int savedSteps(String name) {
-		int n = 0;
-		for (long[] e : decode(prefs().getString("lib_" + name, ""))) {
-			if (e[2] == 1 && e[1] != TOUCH_BASE + 2) {
-				n++;
-			}
-		}
-		return n;
+		return MacroLibrary.steps(act, name);
 	}
 
 	/** Lưu macro hiện có của tab {@code slot} thành macro có tên. @return false nếu tab chưa có macro. */
 	boolean saveNamed(int slot, String name) {
 		load(slot);
-		name = name.replace('\n', ' ').trim();
-		if (events.isEmpty() || name.isEmpty()) {
-			return false;
-		}
-		List<String> names = savedNames();
-		if (!names.contains(name)) {
-			names.add(name);
-		}
-		prefs().edit().putString("lib_" + name, encode(events))
-				.putString("lib_names", android.text.TextUtils.join("\n", names)).apply();
-		return true;
+		return MacroLibrary.save(act, name, events);
 	}
 
 	/** Chép macro có tên vào tab {@code slot} để phát. */
 	boolean useNamed(int slot, String name) {
-		List<long[]> l = decode(prefs().getString("lib_" + name, ""));
+		List<long[]> l = MacroLibrary.load(act, name);
 		if (l.isEmpty()) {
 			return false;
 		}
@@ -341,9 +317,7 @@ final class MacroManager {
 	}
 
 	void deleteNamed(String name) {
-		List<String> names = savedNames();
-		names.remove(name);
-		prefs().edit().remove("lib_" + name).putString("lib_names", android.text.TextUtils.join("\n", names)).apply();
+		MacroLibrary.delete(act, name);
 	}
 
 	/** Đã hiện cảnh báo lần đầu chưa. */
