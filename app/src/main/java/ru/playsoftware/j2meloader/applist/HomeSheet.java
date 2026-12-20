@@ -104,6 +104,9 @@ final class HomeSheet {
 		@ColorRes int col = danger ? R.color.tk_rose : highlight ? R.color.tk_accent : R.color.tk_text;
 		t.addView(SessionRows.icon(ctx, icon, col, 24));
 		TextView l = SessionRows.text(ctx, label, 12, col, false);
+		// Bảo đảm ô thao tác có tên truy cập ổn định cho TalkBack.
+		t.setContentDescription(label);
+		t.setFocusable(true);
 		l.setGravity(Gravity.CENTER);
 		l.setPadding(0, dp(6), 0, 0);
 		l.setSingleLine(true);
