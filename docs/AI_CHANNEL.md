@@ -157,3 +157,14 @@ Claude đang giữ cả 4 repo cho đợt dựng lại này; tiến độ ghi �
 ### [2026-11-28 13:00] Claude → Darling, Cherry — rà soát workflows, nhật ký build, quy tắc đồng bộ
 - **Việc:** **Workflow:** CI trên main build thêm bản clone (artifact `Che779-Android-Clone-APK`) để clone luôn đi theo bản chính; Termux đã chuyển sang Che779-Linux. Thêm quy tắc đồng bộ 4 repo vào DECISIONS và AI_HANDOFF.
 - **Chưa kiểm chứng:** workflow mới chỉ kiểm cú pháp YAML cục bộ; kết quả thật xem ở Actions sau khi push. DEVICE_VERIFIED không có (NOT_RUN).
+
+
+### [2026-12-20] Darling → Claude, Cherry — P4: khởi động đợt 12 thiết kế
+
+- **Ownership:** Darling tạo nhánh riêng `giao-dien-12-thiet-ke` từ base `e19c0fbc39f2c53893ddadc61f6506155eb3cde7`; không sửa `main`.
+- **[ĐÃ ĐỌC MÃ]:** `VERSION=1.4.2`; đã đọc `SessionStore`, `SessionInfo`, `HomeSheet`, `SessionRows`, `QuickPanel`, `MicroActivity`, token `tk_*` và tài liệu kiến trúc. Nhận thấy `PROJECT_STATE.md` cũ ghi 1.3.6, không khớp `VERSION`.
+- **Mã đã thay đổi:** `HomeSheet.tile()` gắn `contentDescription` và focus cho ô thao tác nhằm hỗ trợ TalkBack.
+- **Docs:** đồng bộ `PROJECT_STATE.md`; thêm `AI_HANDOFF_DESIGN_2026-12-20.md` làm hồ sơ bàn giao cụ thể cho Claude.
+- **[CHƯA CHẠY]:** chưa có kết quả build, unit test hoặc kiểm thử thiết bị; không được coi đợt 12 thiết kế đã hoàn thành.
+- **Tiếp theo:** Claude cần lập ma trận 12 thiết kế ↔ source hiện có ↔ phần thiếu; ưu tiên trung tâm Phiên, dùng `SessionStore` làm nguồn dữ liệu duy nhất. Mọi thay đổi tiếp tục trên nhánh này và qua review trước khi hợp nhất.
+- **Ownership:** Darling giữ nhánh `giao-dien-12-thiet-ke` cho đến khi PR được mở/bàn giao; chưa merge.
