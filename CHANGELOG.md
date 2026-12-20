@@ -4,8 +4,8 @@ Chỉ ghi những gì **phiên bản hiện tại** có. Lịch sử các bản 
 
 ## [1.4.2] — Đang phát triển
 
-- Bắt đầu đợt hoàn thiện 12 thiết kế giao diện; bổ sung nhãn truy cập TalkBack cho các ô thao tác trong bảng trượt trên màn hình chính.
-- Chưa xác minh build, unit test hoặc hành vi trên thiết bị.
+- Bắt đầu đợt đối chiếu 12 thiết kế giao diện; mới bổ sung nhãn truy cập và focus cho ô thao tác trong bảng trượt ở màn hình chính.
+- Chưa hoàn thành 12 thiết kế. Build/unit test đang chờ CI; TalkBack trên thiết bị chưa kiểm chứng.
 
 ## [1.4.1.1] — Đang phát triển (chưa kiểm chứng trên máy thật)
 
