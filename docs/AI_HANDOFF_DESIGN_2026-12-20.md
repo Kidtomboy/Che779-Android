@@ -1,52 +1,64 @@
-# Bàn giao Claude — đợt triển khai 12 thiết kế giao diện
+# Bàn giao Claude — đợt 12 thiết kế giao diện
 
-Ngày ghi nhận: 2026-12-20
-Repository: `Kidtomboy/Che779-Android`
-Nhánh làm việc: `giao-dien-12-thiet-ke`
-Base: `e19c0fbc39f2c53893ddadc61f6506155eb3cde7`
-Ngôn ngữ trao đổi và commit: tiếng Việt.
+Ngày: 2026-12-20  
+Repository: `Kidtomboy/Che779-Android`  
+Nhánh: `main`  
+HEAD đã rà soát: `5f985a905c0342f80c025ebecdaf7411d3bc58fc`  
+Base đối chiếu: `e19c0fbc39f2c53893ddadc61f6506155eb3cde7`  
+Ngôn ngữ commit và tài liệu: tiếng Việt.
 
-## Yêu cầu gốc
+## Yêu cầu của Cherry
 
-Cherry cung cấp 12 bản thiết kế gồm Thư viện, trung tâm Phiên, menu thao tác game, chỉnh bộ nhớ, sao lưu/khôi phục, cập nhật, hướng dẫn, màn hình trong game dọc/ngang, nhập văn bản, soạn bố cục phím, nhiều tab, cửa sổ nổi/bong bóng, Công cụ, Proxy, thông báo, khởi động lần đầu, cấp quyền và xử lý sự cố. Kèm nguyên tắc chống lỗi vòng đời và ngôn ngữ thiết kế.
+Dùng 12 ảnh thiết kế làm đích tham chiếu cho thư viện game, phiên đang chạy, thao tác game, sửa bộ nhớ, snapshot/backup, cập nhật, hướng dẫn, màn hình game dọc/ngang, nhập văn bản, soạn bố cục phím, đa tab/lưới, cửa sổ nổi/bong bóng, công cụ, proxy, macro, thông báo, thiết lập và xử lý sự cố. Các nguyên tắc kiến trúc trong ảnh là tiêu chí bắt buộc, không phải gợi ý trang trí.
 
-## Những gì đã kiểm tra trong source
+## Xác nhận repository và lịch sử
 
-- `VERSION` hiện ghi `1.4.2`.
-- `SessionStore` và `SessionInfo` đã cung cấp mô hình snapshot phiên tập trung.
-- Các lớp giao diện có sẵn gồm `HomeSheet`, `SessionRows`, `QuickPanel`, `GridPanel`, `ProxyUi`, `MacroPanel`, `GuideActivity`.
-- Token giao diện `tk_*` đã tồn tại trong `app/src/main/res/values/c779_tokens.xml`.
-- `MicroActivity.java` là tệp lớn (~108 KB), chứa nhiều logic vòng đời; không nên thay toàn bộ hoặc tách lớp nếu chưa có kiểm thử tương ứng.
-- Tài liệu cũ có chỗ chưa đồng bộ: `docs/PROJECT_STATE.md` ghi 1.3.6 trong khi `VERSION` ghi 1.4.2. Đây là sai khác tài liệu, không tự kết luận phiên bản phát hành.
+- Cherry đã yêu cầu đẩy thẳng lên `main`; vì vậy tài liệu này không được ghi nhánh làm việc riêng hoặc yêu cầu PR.
+- Danh sách nhánh GitHub tại lần rà soát chỉ có `main` và `build-v2`; không có `giao-dien-12-thiet-ke`.
+- So sánh `e19c0fbc39f2c53893ddadc61f6506155eb3cde7` → `5f985a905c0342f80c025ebecdaf7411d3bc58fc` cho thấy 5 commit, thay đổi 5 tệp. Phần mã ứng dụng được thêm trong đợt này là 3 dòng accessibility trong `HomeSheet.tile()`; chưa có triển khai đầy đủ 12 thiết kế.
+- Commit HEAD hiện tại: `5f985a905c0342f80c025ebecdaf7411d3bc58fc`, thông điệp `Ghi thay đổi giao diện đang phát triển vào nhật ký`.
+- CI run [50588880681](https://github.com/Kidtomboy/Che779-Android/actions/runs/50588880681) đang chạy khi ghi tài liệu; trạng thái build/unit test chưa được xác nhận.
 
-## Thay đổi trong lượt này
+## Bản đồ source ban đầu — không đồng nghĩa nghiệm thu
 
-- Tạo nhánh riêng `giao-dien-12-thiet-ke`, không ghi trực tiếp lên `main`.
-- Bổ sung `contentDescription` và khả năng focus cho ô thao tác trong `HomeSheet` để cải thiện khả năng truy cập.
-- Đồng bộ tài liệu trạng thái và tạo bản ghi bàn giao này.
-- Chưa tuyên bố build, test hoặc kiểm thử thiết bị thành công.
+| Khu vực trong thiết kế | Thành phần source đã tìm thấy | Việc cần xác minh / hoàn thiện |
+|---|---|---|
+| Thư viện | `AppsListFragment`, `HomeSheet`, `TileStyle` | Bố cục danh sách/ô, nhãn trạng thái, thêm game, tìm kiếm/sắp xếp |
+| Phiên đang chạy | `SessionStore`, `SessionRows`, `QuickPanel` | Một danh sách phiên duy nhất trên mọi bề mặt; bộ lọc, mở/tạm dừng/đóng |
+| Nhấn giữ game | `HomeSheet`, các menu trong `MicroActivity` | Đủ hành động, xác nhận thao tác nguy hiểm, trạng thái khóa/online |
+| Sửa bộ nhớ | `MemoryScanner`, `MemoryEditorDialog` | Tìm/lọc kiểu dữ liệu, sửa an toàn, cảnh báo game online |
+| Snapshot/backup | `DataSnapshots`, `SnapshotHelper`, `Che779Backup` | Tự chụp trước khi sửa, khôi phục có thể hoàn tác, xuất/nhập toàn thư viện |
+| Cập nhật | `UpdateManager` | SHA-256, phiên bản, lỗi mạng, nội dung cập nhật và cài đặt an toàn |
+| Hướng dẫn/sự cố | `GuideActivity`, nhật ký chẩn đoán | Đủ hướng dẫn ngắn, lỗi có nguyên nhân và hành động khắc phục |
+| Màn hình game / nhập chữ | `MicroActivity`, `VirtualKeyboard`, bàn phím Che779 | Dọc/ngang, vùng chạm, tự hiện/ẩn bàn phím Android khi cần nhập văn bản |
+| Soạn bố cục phím | `KeyMapperActivity`, `KeyMapper` | Kéo/thả, chỉnh cỡ/độ mờ, lưu/mặc định, vùng chạm đủ lớn |
+| Đa tab/lưới | `GridPanel`, `SessionStore`, `SessionRows` | Chuyển danh sách-lưới, thêm tab, đóng tab, giữ đúng phiên đang chọn |
+| Cửa sổ nổi/bong bóng | `FloatingController`, `BubbleService` | Kéo/đổi cỡ, danh sách phiên, quay lại app khác không mất trạng thái |
+| Công cụ/Proxy/Macro/thông báo/thiết lập | `QuickPanel`, `ProxyUi`, `ProxyStore`, `MacroLibrary`, `BubbleService`, `SettingsActivity` | Gom chức năng nhất quán, trạng thái hiển thị cùng nguồn dữ liệu, lỗi có hành động |
 
-## Quy tắc tiếp tục
+## Nguyên tắc kiến trúc bắt buộc
 
-1. Dùng `SessionStore.snapshot()` làm nguồn dữ liệu phiên dùng chung; không tạo bản sao ở Thư viện, Phiên, QuickPanel, thông báo hoặc bong bóng.
-2. Mọi lệnh thay đổi trạng thái phiên phải đi qua lớp điều phối/chính sách hiện có; giao diện chỉ phát yêu cầu.
-3. Lệnh nguy hiểm (đóng tab, đóng tất cả, dừng game) phải tôn trọng khóa tab và trạng thái online.
-4. Một phiên chỉ có một trạng thái hợp lệ theo `SessionState`; tránh cập nhật trạng thái trực tiếp từ nhiều UI.
-5. Giữ nguyên các quyết định hiện có trong `docs/DECISIONS.md`; không tự ý thay đổi số tab, macro hoặc hành vi tự mở lại tab nếu tài liệu quyết định không cho phép.
-6. Mỗi nhóm thiết kế cần được đối chiếu với source trước khi code; ghi file/function cụ thể và tiêu chí nghiệm thu.
-7. Sau mỗi nhóm thay đổi: cập nhật `CHANGELOG.md`, `docs/PROJECT_STATE.md`, `docs/TESTING.md`, `docs/DEBUG_LOG.md` và `docs/AI_CHANNEL.md` khi phù hợp.
-8. Chỉ ghi `[ĐÃ CHẠY]` khi có log chạy thật; build CI, unit test và kiểm thử máy thật phải phân biệt.
-9. Commit tiếng Việt; giữ nhánh riêng và mở PR để Claude/Cherry review, không tự merge.
+1. `SessionStore.snapshot()` là nguồn sự thật duy nhất về danh sách và trạng thái phiên. Không tạo danh sách bản sao ở Thư viện, Phiên, bảng nhanh, thông báo hoặc bong bóng.
+2. Mọi thay đổi trạng thái đi qua `CommandBus` và `Policy`; UI chỉ gửi yêu cầu và hiển thị kết quả.
+3. Lệnh đóng/dừng phải kiểm tra khóa tab, trạng thái online và vòng đời trước khi gọi executor.
+4. Một phiên chỉ có một trạng thái hợp lệ theo `SessionState`; không cập nhật trạng thái song song từ nhiều UI.
+5. Không thay toàn bộ `MicroActivity` hoặc tách lớp lớn nếu chưa có test vòng đời phù hợp.
+6. Không tự ý đổi số tab, macro, hành vi tự mở lại tab hoặc quyết định đã ghi trong `docs/DECISIONS.md`.
+7. Không coi sự tồn tại của class là bằng chứng tính năng hoàn chỉnh; cần kiểm tra call-site, luồng dữ liệu, lỗi và trạng thái rỗng.
 
-## Hạng mục cần Claude tiếp tục
+## Quy trình tiếp tục
 
-- Lập bảng ánh xạ đủ 12 thiết kế → màn hình/lớp hiện có → phần thiếu → file cần sửa → tiêu chí test.
-- Ưu tiên hoàn thiện trung tâm Phiên và đồng bộ trạng thái vì đây là nền tảng cho các giao diện còn lại.
-- Kiểm tra kỹ `SessionStore`, `CommandBus`, `Policy`, `MicroActivity`, `QuickPanel` và `SessionRows` trước khi sửa logic vòng đời.
-- Xác minh CI/build hiện tại; nếu CI đỏ, xử lý lỗi build độc lập trước khi mở rộng tính năng.
+- Làm trực tiếp trên `main`, commit tiếng Việt theo chỉ thị Cherry.
+- Trước mỗi nhóm: kiểm tra HEAD mới nhất, xác định file/hàm và tiêu chí chấp nhận.
+- Sau mỗi nhóm: thêm/cập nhật unit test; chạy test/build; cập nhật CHANGELOG, TESTING, DEBUG_LOG, PROJECT_STATE và AI_CHANNEL.
+- Phân biệt `STATIC_REVIEW`, `UNIT_TEST_VERIFIED`, `CI_VERIFIED`, `DEVICE_VERIFIED`. Không nâng nhãn nếu thiếu bằng chứng.
+- Không xóa nhánh/tag/Release và không thay đổi hành vi ngoài phạm vi đã duyệt.
 
-## Trạng thái xác minh
+## Trạng thái tại lần bàn giao
 
-- Source: [ĐÃ ĐỌC MÃ] các tệp nêu trên ở base đã ghi.
-- Thay đổi accessibility: đã ghi trên nhánh làm việc.
-- Build / unit test / thiết bị: [CHƯA CHẠY] trong lượt bàn giao này.
+- Đã đọc source: các lớp nêu trong bảng.
+- Đã thêm accessibility cho ô thao tác trong `HomeSheet.tile()`; chưa xác minh TalkBack trên thiết bị.
+- Đã tạo tài liệu bàn giao và ghi nhận tiến độ; các thiết kế còn lại chưa được triển khai/đối chiếu đầy đủ.
+- Build/unit test: chờ CI run 50588880681 hoàn tất.
+- Thiết bị thật: `NOT_RUN`.
+- Ưu tiên tiếp theo: hoàn thành ma trận nghiệm thu chi tiết cho trung tâm Phiên; rà soát mọi nơi đọc/ghi session trước khi sửa UI.
