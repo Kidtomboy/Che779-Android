@@ -134,3 +134,11 @@ Ghi chú: `GridPanel.post()` gọi `rebuild` có thể chạy sau khi view bị 
 | CORE-SESSION-05 | LOCK/ONLINE và đóng phiên trên mọi đường đi | Chưa rà soát hết call-site | `NOT_RUN` |
 
 **CI/build:** `SKIPPED` theo chỉ thị Cherry; chỉ chạy sau khi hoàn tất đợt triển khai. Không có tuyên bố build/test xanh cho các commit đợt 1.
+
+
+### Bổ sung trong cùng đợt 1 — đồng bộ nhãn tùy chỉnh
+
+- Khi rà lại thứ tự thực thi, phát hiện tên được ghi vào STORE trước khi `pendingLabel` được áp dụng; đã chuyển `STORE.setName()` xuống sau khi gán nhãn, rồi mới publish snapshot.
+- Mở rộng `newlyRegisteredSessionCanEnterRunningState` để kiểm tra tên tùy chỉnh được giữ trong snapshot.
+- Commit bổ sung: `088ea1cbf0df5bc370dc8a02c119bf2d6c1a784c` (sửa thứ tự); `a36432b031a644d68d2e3575fc96d7594f2689d8` (mở rộng test).
+- Vẫn chưa chạy test/build/CI; CI tiếp tục `SKIPPED` cho đến khi hoàn thành đợt 1.
