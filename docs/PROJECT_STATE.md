@@ -54,3 +54,19 @@ Bảng trên chỉ xác nhận **đã tìm thấy mã nguồn liên quan**, khô
 6. Kiểm thử thiết bị được ghi riêng; không lấy CI thay cho thiết bị thật.
 7. Cập nhật `CHANGELOG.md`, `docs/TESTING.md`, `docs/DEBUG_LOG.md`, `docs/AI_CHANNEL.md` và tài liệu bàn giao tương ứng bằng bằng chứng thực tế.
 8. Commit và nội dung bàn giao dùng tiếng Việt.
+
+
+## Tiến độ triển khai thực tế — đợt 1 (2026-12-20)
+
+**HEAD mới nhất đã ghi:** `9880b79f3555a298a2a91ce9ee20c5b20ce4e7b7` trên `main`.
+
+| Hạng mục | Thay đổi | Bằng chứng | Trạng thái |
+|---|---|---|---|
+| Đăng ký phiên | `Session.create()` thêm phiên vào `TaskCore.STORE` ngay ở `OPENING` | `Session.java`, commit `06c48d2` | Đã sửa source |
+| Tên hiển thị | Đồng bộ tên vào store sau khi gán tên game/nhãn | `MicroActivity.java`, commit `2f33028` | Đã sửa source |
+| Unit test | Kiểm tra phiên đăng ký có thể chuyển OPENING → RUNNING | `CoreTest.java`, commit `9880b79` | Đã thêm; CHƯA CHẠY |
+| CI / build | Không khởi chạy theo yêu cầu Cherry | — | `SKIPPED` đến khi hoàn tất đợt |
+
+Lỗi gốc đã xác nhận bằng source: trước sửa, `Session.create()` đưa phiên vào `Session.ALL` nhưng không gọi `TaskCore.STORE.add()`; `MidletThread` gọi `STORE.transition(id, RUNNING)` sau INIT, nhưng store không có ID đó. Việc sửa đăng ký bảo đảm vòng đời bắt đầu ở `OPENING` trước INIT.
+
+**Chưa hoàn tất:** xác minh mọi đường tạo phiên (bao gồm tiến trình cô lập và phục hồi), trạng thái online/lock, xử lý lỗi INIT, dữ liệu publish liên tiến trình và UI trang Phiên. Không dùng kết quả source review để tuyên bố runtime đã hoạt động.
