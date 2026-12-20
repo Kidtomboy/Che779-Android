@@ -179,3 +179,14 @@ Claude đang giữ cả 4 repo cho đợt dựng lại này; tiến độ ghi �
 - Đã sửa `docs/PROJECT_STATE.md`, `docs/AI_HANDOFF_DESIGN_2026-12-20.md` và bổ sung đính chính vào `docs/AI_HANDOFF.md`.
 - CI run 50588880681 cho commit `5f985a9` đang chạy tại thời điểm ghi nhận; chưa có kết luận xanh/đỏ. Thiết bị thật: `NOT_RUN`.
 - Tiếp theo: lập ma trận nghiệm thu chi tiết và ưu tiên trung tâm Phiên; giữ nguồn sự thật duy nhất `SessionStore.snapshot()`, mọi lệnh qua `CommandBus`/`Policy`.
+
+
+### [2026-12-20] Đợt 1 — sửa đăng ký phiên vào SessionStore (Darling → Claude)
+
+- Phát hiện qua rà soát source: `Session.create()` thêm đối tượng vào `Session.ALL` nhưng không đăng ký vào `TaskCore.STORE`; trong khi `MidletThread` chuyển ID đó từ `OPENING` sang `RUNNING`. Do `SessionStore.transition()` trả false khi ID không tồn tại, trạng thái tập trung và listener/publish không thể phản ánh phiên mới. Đây là lỗi luồng dữ liệu, không phải giả thuyết UI.
+- Sửa `app/src/main/java/javax/microedition/shell/Session.java`: đăng ký phiên ngay sau khi tạo bằng `STORE.add(id, "", appPath, startedAt)` ở trạng thái `OPENING`.
+- Sửa `MicroActivity.addSession()`: cập nhật tên hiển thị sau khi gán `appName`/label bằng `STORE.setName()`.
+- Thêm `CoreTest.newlyRegisteredSessionCanEnterRunningState()` để kiểm tra trình tự OPENING → RUNNING và metadata đường dẫn.
+- Commit code: `06c48d28809ff7eb456e8dcc9e85500edafc1cd9`; `2f33028b6875f121707706dac289aacb5d01c8be`; commit test: `9880b79f3555a298a2a91ce9ee20c5b20ce4e7b7`.
+- **Kiểm chứng:** đã đọc lại source và xác nhận điểm đăng ký mới; chưa chạy unit test/build cục bộ. Theo chỉ thị Cherry, **SKIP CI** cho đến khi hoàn thành đợt triển khai.
+- **Giới hạn đợt 1:** đây là sửa lỗi tích hợp nền tảng đầu tiên cho trung tâm Phiên, chưa tuyên bố hoàn tất toàn bộ trung tâm Phiên hoặc 12 thiết kế. Cần tiếp tục kiểm tra cập nhật trạng thái LOCK/ONLINE, lifecycle khi lỗi khởi tạo và hiển thị dữ liệu đa tiến trình.
