@@ -134,6 +134,15 @@ public class MicroActivity extends AppCompatActivity {
 		return s == null || s.appName == null ? "" : s.appName;
 	}
 
+	/** Thanh tab đã ghi tên game, nên thanh trên chỉ hiện tiêu đề khi nó khác tên đó. */
+	private String barTitle(String title) {
+		String n = name();
+		if (title == null || title.equals(n)) {
+			return tabBar != null && tabBarHeight() > 0 ? "" : n;
+		}
+		return title;
+	}
+
 	private int menuKey() {
 		Session s = Session.active();
 		return s == null ? KeyEvent.KEYCODE_BACK : s.menuKey;
@@ -3498,7 +3507,7 @@ public class MicroActivity extends AppCompatActivity {
 					actionBar.hide();
 				} else {
 					final String title = next.getTitle();
-					actionBar.setTitle(title == null ? name() : title);
+					actionBar.setTitle(barTitle(title));
 					toolbarHeight = (int) (getToolBarHeight() / 1.5);
 					layoutParams.height = toolbarHeight;
 				}
@@ -3506,7 +3515,7 @@ public class MicroActivity extends AppCompatActivity {
 				showSystemUI();
 				actionBar.show();
 				final String title = next != null ? next.getTitle() : null;
-				actionBar.setTitle(title == null ? name() : title);
+				actionBar.setTitle(barTitle(title));
 				toolbarHeight = getToolBarHeight();
 				layoutParams.height = toolbarHeight;
 			}

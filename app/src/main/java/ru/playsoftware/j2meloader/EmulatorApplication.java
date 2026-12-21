@@ -81,6 +81,7 @@ public class EmulatorApplication extends Application {
 		sp.registerOnSharedPreferenceChangeListener(themeListener);
 		setNightMode(sp.getString(Constants.PREF_THEME, null));
 		AppCompatDelegate.setCompatVectorFromResourcesEnabled(true);
+		javax.microedition.shell.UiFront.install(this);
 	}
 
 	@SuppressLint("PackageManagerGetSignatures")

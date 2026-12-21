@@ -225,6 +225,21 @@ final class FloatingController {
 	/** Bong bóng hiện khi game đang trên màn hình (chỉ có menu và cửa sổ nổi). */
 	private boolean inApp;
 	private boolean longFired;
+	/** Ẩn bong bóng khi giao diện chính của ứng dụng đang ở phía trước. */
+	private final Runnable frontPoll = new Runnable() {
+		@Override
+		public void run() {
+			if (bubble == null) {
+				return;
+			}
+			boolean front = UiFront.isFront(ctx);
+			int want = front ? View.GONE : View.VISIBLE;
+			if (bubble.getVisibility() != want) {
+				bubble.setVisibility(want);
+			}
+			handler.postDelayed(this, 1000);
+		}
+	};
 
 	private FloatingController(Context c, int key) {
 		this.key = key;
@@ -431,6 +446,8 @@ final class FloatingController {
 		});
 		try {
 			wm.addView(bubble, bubbleLp);
+			handler.removeCallbacks(frontPoll);
+			handler.post(frontPoll);
 			bubble.animate().scaleX(1.07f).scaleY(1.07f).setDuration(1400)
 					.withEndAction(new Runnable() {
 						boolean up;
@@ -635,6 +652,7 @@ final class FloatingController {
 	}
 
 	private void removeBubble() {
+		handler.removeCallbacks(frontPoll);
 		if (bubble != null) {
 			try {
 				wm.removeView(bubble);

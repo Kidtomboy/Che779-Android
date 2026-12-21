@@ -4,6 +4,8 @@ Chỉ ghi những gì **phiên bản hiện tại** có. Lịch sử các bản 
 
 ## [1.4.2] — Đang phát triển
 
+- Bong bóng nổi tự ẩn khi giao diện chính của ứng dụng (Thư viện, Phiên, Khác, Cài đặt...) đang ở phía trước, hiện lại khi rời ra (chưa kiểm chứng trên thiết bị).
+- Thanh trên của game không còn lặp tên game khi thanh tab đã ghi tên đó.
 - Trang Phiên: thêm dòng đo RAM/CPU của các tiến trình game và cảnh báo khi máy sắp thiếu bộ nhớ (chưa kiểm chứng trên thiết bị).
 - Bắt đầu đợt đối chiếu 12 thiết kế giao diện; mới bổ sung nhãn truy cập và focus cho ô thao tác trong bảng trượt ở màn hình chính.
 - Chưa hoàn thành 12 thiết kế. Build/unit test đang chờ CI; TalkBack trên thiết bị chưa kiểm chứng.
