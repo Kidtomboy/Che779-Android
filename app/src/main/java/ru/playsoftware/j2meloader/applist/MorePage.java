@@ -20,7 +20,6 @@ import ru.playsoftware.j2meloader.R;
 import ru.playsoftware.j2meloader.config.Config;
 import ru.playsoftware.j2meloader.config.ProfilesActivity;
 import ru.playsoftware.j2meloader.settings.MachineMode;
-import ru.playsoftware.j2meloader.settings.SettingsActivity;
 
 /** Dựng trang Khác từ SharedPreferences; ghi thẳng vào cùng khoá với màn Cài đặt chi tiết. */
 final class MorePage {
@@ -58,6 +57,8 @@ final class MorePage {
 				powerLabel(), () -> chooseList("Chế độ pin", R.array.pref_power_entries, R.array.pref_power_values,
 						"pref_power_mode", "0"));
 		bool(g, R.drawable.tki_chip, "Tự dọn bộ nhớ", "Khi còn ít bộ nhớ trống", "pref_mem_auto", true);
+		bool(g, R.drawable.tki_info, "Báo khi tiến trình bị tắt", "Hiện hộp giải thích khi game sập hoặc hết bộ nhớ",
+				javax.microedition.shell.ExitReasons.PREF_REPORT, true);
 		box.addView(g);
 
 		box.addView(SessionRows.sectionLabel(c, "PHÍM VÀ MÀN HÌNH"));
@@ -105,7 +106,7 @@ final class MorePage {
 		box.addView(SessionRows.sectionLabel(c, "DỮ LIỆU"));
 		g = SessionRows.group(c);
 		SessionRows.settingRow(c, g, R.drawable.tki_folder, "Thư mục game", Config.getEmulatorDir(), null,
-				() -> activity.startActivity(new Intent(activity, SettingsActivity.class)));
+				() -> activity.startActivity(new Intent(activity, AdvancedSettingsActivity.class)));
 		SessionRows.settingRow(c, g, R.drawable.tki_save, "Hồ sơ cấu hình", "Cấu hình đã lưu, dùng lại cho game khác",
 				null, () -> activity.startActivity(new Intent(activity, ProfilesActivity.class)));
 		box.addView(g);
@@ -115,9 +116,9 @@ final class MorePage {
 		SessionRows.settingRow(c, g, R.drawable.tki_refresh, "Cập nhật",
 				"Bản " + ru.playsoftware.j2meloader.update.UpdateManager.currentVersion(activity) + " · kiểm tra ngay", null,
 				() -> ru.playsoftware.j2meloader.update.UpdateManager.check(activity, true));
-		SessionRows.settingRow(c, g, R.drawable.tki_sun, "Tất cả cài đặt chi tiết",
-				"Mọi thiết lập khác nằm ở đây", null,
-				() -> activity.startActivity(new Intent(activity, SettingsActivity.class)));
+		SessionRows.settingRow(c, g, R.drawable.tki_sun, "Cài đặt chi tiết",
+				"Giao diện, phím, hiệu năng, bong bóng, dữ liệu", null,
+				() -> activity.startActivity(new Intent(activity, AdvancedSettingsActivity.class)));
 		SessionRows.settingRow(c, g, R.drawable.tki_info, "Giới thiệu", "Phiên bản và giấy phép thành phần", null, onAbout);
 		SessionRows.settingRow(c, g, R.drawable.tki_exit, "Thoát hoàn toàn", "Đóng mọi game đang chạy và thoát ứng dụng",
 				null, () -> {

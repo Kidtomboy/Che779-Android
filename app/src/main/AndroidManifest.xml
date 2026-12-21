@@ -54,6 +54,9 @@
         <activity
             android:name="javax.microedition.shell.MacroLibraryActivity"
             android:exported="false" />
+        <activity
+            android:name="ru.playsoftware.j2meloader.applist.AdvancedSettingsActivity"
+            android:exported="false" />
 
         <activity
             android:name=".GuideActivity"

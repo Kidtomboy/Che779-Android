@@ -55,11 +55,15 @@ public final class ExitReasons {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
 			return false;
 		}
-		return r != ApplicationExitInfo.REASON_EXIT_SELF && r != ApplicationExitInfo.REASON_USER_REQUESTED
-				&& r != ApplicationExitInfo.REASON_USER_STOPPED && r != ApplicationExitInfo.REASON_PERMISSION_CHANGE
-				&& r != ApplicationExitInfo.REASON_PACKAGE_UPDATED && r != ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE
-				&& r != ApplicationExitInfo.REASON_UNKNOWN;
+		// chỉ những lần tắt do lỗi thật; "lý do khác" là do trình dọn dẹp hoặc hệ thống, không phải sự cố của ứng dụng
+		return r == ApplicationExitInfo.REASON_CRASH || r == ApplicationExitInfo.REASON_CRASH_NATIVE
+				|| r == ApplicationExitInfo.REASON_ANR || r == ApplicationExitInfo.REASON_LOW_MEMORY
+				|| r == ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE
+				|| r == ApplicationExitInfo.REASON_INITIALIZATION_FAILURE;
 	}
+
+	/** Người dùng bật hoặc tắt hộp báo tiến trình bị tắt (trang Khác). */
+	public static final String PREF_REPORT = "pref_exit_report";
 
 	private static final String SELF_FILE = "self_quit.mark";
 
@@ -88,6 +92,10 @@ public final class ExitReasons {
 				return null;
 			}
 			SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(c);
+			if (!sp.getBoolean(PREF_REPORT, true)) {
+				sp.edit().putLong(K_LAST, System.currentTimeMillis()).apply(); // bật lại sau này thì không báo dồn
+				return null;
+			}
 			long last = sp.getLong(K_LAST, 0L);
 			List<ApplicationExitInfo> l = am.getHistoricalProcessExitReasons(c.getPackageName(), 0, 10);
 			long newest = last;
