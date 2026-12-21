@@ -2011,7 +2011,12 @@ public class MicroActivity extends AppCompatActivity {
 					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 		}
 		fc.show(floatCallbacks());
-		if (multiWanted()) {
+		if (gridMode && !multiWin && !panels.isEmpty()) {
+			// đang ở dạng lưới: giữ nguyên lưới trong một cửa sổ nổi, không tách mỗi game một cửa sổ
+			moveGridHost(fc.host());
+			rebuildGrid();
+			MidletThread.resumeApp();
+		} else if (multiWanted()) {
 			enterMulti();
 			MidletThread.resumeApp();
 		}
@@ -2052,9 +2057,29 @@ public class MicroActivity extends AppCompatActivity {
 					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 		}
 		if (gridMode) {
+			if (!wasMulti) {
+				moveGridHost(binding.displayableContainer);
+			}
 			rebuildGrid();
 		}
 		return true;
+	}
+
+	/** Lưới được chuyển giữa màn hình và cửa sổ nổi: ô lưới và bộ nghe đổi cỡ phải theo khung mới. */
+	private void moveGridHost(ViewGroup to) {
+		ViewGroup from = panels.isEmpty() ? null : panelHost.get(panels.get(0));
+		if (from == to) {
+			return;
+		}
+		if (gridLayoutL != null) {
+			if (from != null) {
+				from.removeOnLayoutChangeListener(gridLayoutL);
+			}
+			to.addOnLayoutChangeListener(gridLayoutL);
+		}
+		for (GridPanel p : panels) {
+			panelHost.put(p, to);
+		}
 	}
 
 	@Override
