@@ -163,7 +163,6 @@
             android:name="javax.microedition.shell.MicroActivityIso1"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="${applicationId}.iso1"
             android:theme="@style/AppTheme.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
             android:process=":midlet1" />
@@ -175,7 +174,6 @@
             android:name="javax.microedition.shell.MicroActivityIso2"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="${applicationId}.iso2"
             android:theme="@style/AppTheme.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
             android:process=":midlet2" />
@@ -187,7 +185,6 @@
             android:name="javax.microedition.shell.MicroActivityIso3"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="${applicationId}.iso3"
             android:theme="@style/AppTheme.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
             android:process=":midlet3" />
