@@ -92,7 +92,7 @@ import ru.playsoftware.j2meloader.util.LogUtils;
 public class MicroActivity extends AppCompatActivity {
 	private static final int ORIENTATION_DEFAULT = 0;
 	private static final int ORIENTATION_AUTO = 1;
-	private static final int ORIENTATION_PORTRAIT = 2;
+	static final int ORIENTATION_PORTRAIT = 2;
 	private static final int ORIENTATION_LANDSCAPE = 3;
 
 	private boolean visible;
@@ -2641,7 +2641,7 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public void screenshot() {
-				takeScreenshot();
+				options.takeScreenshot();
 			}
 
 			@Override
@@ -2651,7 +2651,7 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public void fps() {
-				showLimitFpsDialog();
+				options.showLimitFpsDialog();
 			}
 
 			@Override
@@ -2813,7 +2813,7 @@ public class MicroActivity extends AppCompatActivity {
 		} else if (id == R.id.action_sleep_now) {
 			power.enterSleep();
 		} else if (id == R.id.action_save_log) {
-			saveLog();
+			options.saveLog();
 		} else if (id == R.id.action_lock_orientation) {
 			if (item.isChecked()) {
 				VirtualKeyboard vk = ContextHolder.getVk();
@@ -2828,161 +2828,30 @@ public class MicroActivity extends AppCompatActivity {
 			inputMethodManager.toggleSoftInputFromWindow(binding.displayableContainer.getWindowToken(),
 					InputMethodManager.SHOW_FORCED, 0);
 		} else if (id == R.id.action_take_screenshot) {
-			takeScreenshot();
+			options.takeScreenshot();
 		} else if (id == R.id.action_limit_fps) {
-			showLimitFpsDialog();
+			options.showLimitFpsDialog();
 		} else if (ContextHolder.getVk() != null) {
 			// Handled only when virtual keyboard is enabled
-			handleVkOptions(id);
+			options.handleVkOptions(id);
 		}
 		return true;
 	}
 
-	private void handleVkOptions(int id) {
-		VirtualKeyboard vk = ContextHolder.getVk();
-		if (id == R.id.action_layout_edit_mode) {
-			vk.setLayoutEditMode(VirtualKeyboard.LAYOUT_KEYS);
-			Toast.makeText(this, R.string.layout_edit_mode, Toast.LENGTH_SHORT).show();
-		} else if (id == R.id.action_layout_scale_mode) {
-			vk.setLayoutEditMode(VirtualKeyboard.LAYOUT_SCALES);
-			Toast.makeText(this, R.string.layout_scale_mode, Toast.LENGTH_SHORT).show();
-		} else if (id == R.id.action_layout_edit_finish) {
-			vk.setLayoutEditMode(VirtualKeyboard.LAYOUT_EOF);
-			Toast.makeText(this, R.string.layout_edit_finished, Toast.LENGTH_SHORT).show();
-			showSaveVkAlert(false);
-		} else if (id == R.id.action_layout_switch) {
-			showSetLayoutDialog();
-		} else if (id == R.id.action_hide_buttons) {
-			showHideButtonDialog();
-		}
+	// ------------------------------------------------------------ tuỳ chọn game (lớp GameOptions)
+
+	private final GameOptions options = new GameOptions(this);
+
+	MicroLoader loaderOf() {
+		return loader();
 	}
 
-	@SuppressLint("CheckResult")
-	private void takeScreenshot() {
-		loader().takeScreenshot((Canvas) cur(), new SingleObserver<String>() {
-			@Override
-			public void onSubscribe(@NonNull Disposable d) {
-			}
-
-			@Override
-			public void onSuccess(@NonNull String s) {
-				Toast.makeText(MicroActivity.this, getString(R.string.screenshot_saved)
-						+ " " + s, Toast.LENGTH_LONG).show();
-			}
-
-			@Override
-			public void onError(@NonNull Throwable e) {
-				e.printStackTrace();
-				Toast.makeText(MicroActivity.this, R.string.error, Toast.LENGTH_SHORT).show();
-			}
-		});
+	Displayable currentDisplayable() {
+		return cur();
 	}
 
-	private void saveLog() {
-		try {
-			LogUtils.writeLog();
-			Toast.makeText(this, R.string.log_saved, Toast.LENGTH_SHORT).show();
-		} catch (IOException e) {
-			e.printStackTrace();
-			Toast.makeText(this, R.string.error, Toast.LENGTH_SHORT).show();
-		}
-	}
-
-	private void showHideButtonDialog() {
-		final VirtualKeyboard vk = ContextHolder.getVk();
-		boolean[] states = vk.getKeysVisibility();
-		boolean[] changed = states.clone();
-		new DialogGate.Builder(this)
-				.setTitle(R.string.hide_buttons)
-				.setMultiChoiceItems(vk.getKeyNames(), changed, (dialog, which, isChecked) -> {})
-				.setPositiveButton(android.R.string.ok, (dialog, which) -> {
-					if (!Arrays.equals(states, changed)) {
-						vk.setKeysVisibility(changed);
-						showSaveVkAlert(true);
-					}
-				}).show();
-	}
-
-	private void showSaveVkAlert(boolean keepScreenPreferred) {
-		AlertDialog.Builder builder = new DialogGate.Builder(this);
-		builder.setTitle(R.string.CONFIRMATION_REQUIRED);
-		builder.setMessage(R.string.pref_vk_save_alert);
-		builder.setNegativeButton(android.R.string.no, null);
-		AlertDialog dialog = builder.create();
-
-		final VirtualKeyboard vk = ContextHolder.getVk();
-		if (vk.isPhone()) {
-			AppCompatCheckBox cb = new AppCompatCheckBox(this);
-			cb.setText(R.string.opt_save_screen_params);
-			cb.setChecked(keepScreenPreferred);
-
-			TypedValue out = new TypedValue();
-			getTheme().resolveAttribute(androidx.appcompat.R.attr.dialogPreferredPadding, out, true);
-			int paddingH = getResources().getDimensionPixelOffset(out.resourceId);
-			int paddingT = getResources().getDimensionPixelOffset(androidx.appcompat.R.dimen.abc_dialog_padding_top_material);
-			dialog.setView(cb, paddingH, paddingT, paddingH, 0);
-
-			dialog.setButton(dialog.BUTTON_POSITIVE, getText(android.R.string.yes), (d, w) -> {
-				if (cb.isChecked()) {
-					vk.saveScreenParams();
-				}
-				vk.onLayoutChanged(VirtualKeyboard.TYPE_CUSTOM);
-			});
-		} else {
-			dialog.setButton(dialog.BUTTON_POSITIVE, getText(android.R.string.yes), (d, w) ->
-					ContextHolder.getVk().onLayoutChanged(VirtualKeyboard.TYPE_CUSTOM));
-		}
-		DialogGate.present(dialog);
-	}
-
-	private void showSetLayoutDialog() {
-		final VirtualKeyboard vk = ContextHolder.getVk();
-		AlertDialog.Builder builder = new DialogGate.Builder(this)
-				.setTitle(R.string.layout_switch)
-				.setSingleChoiceItems(R.array.PREF_VK_TYPE_ENTRIES, vk.getLayout(), null)
-				.setPositiveButton(android.R.string.ok, (d, w) -> {
-					vk.setLayout(((AlertDialog) d).getListView().getCheckedItemPosition());
-					if (vk.isPhone()) {
-						setOrientation(ORIENTATION_PORTRAIT);
-					} else {
-						setOrientation(loader().getOrientation());
-					}
-				});
-		builder.show();
-	}
-
-	private void showLimitFpsDialog() {
-		EditText editText = new EditText(this);
-		editText.setHint(R.string.unlimited);
-		editText.setInputType(InputType.TYPE_CLASS_NUMBER);
-		editText.setKeyListener(DigitsKeyListener.getInstance("0123456789"));
-		editText.setMaxLines(1);
-		editText.setSingleLine(true);
-		float density = getResources().getDisplayMetrics().density;
-		LinearLayout linearLayout = new LinearLayout(this);
-		LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-				ViewGroup.LayoutParams.WRAP_CONTENT);
-		int margin = (int) (density * 20);
-		params.setMargins(margin, 0, margin, 0);
-		linearLayout.addView(editText, params);
-		int paddingVertical = (int) (density * 16);
-		int paddingHorizontal = (int) (density * 8);
-		editText.setPadding(paddingHorizontal, paddingVertical, paddingHorizontal, paddingVertical);
-		new DialogGate.Builder(this)
-				.setTitle(R.string.PREF_LIMIT_FPS)
-				.setView(linearLayout)
-				.setPositiveButton(android.R.string.ok, (d, w) -> {
-					Editable text = editText.getText();
-					int fps = 0;
-					try {
-						fps = TextUtils.isEmpty(text) ? 0 : Integer.parseInt(text.toString().trim());
-					} catch (NumberFormatException ignored) {
-					}
-					loader().setLimitFps(fps);
-				})
-				.setNegativeButton(android.R.string.cancel, null)
-				.setNeutralButton(R.string.reset, ((d, which) -> loader().setLimitFps(-1)))
-				.show();
+	void setScreenOrientation(int orientation) {
+		setOrientation(orientation);
 	}
 
 	@Override
