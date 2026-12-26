@@ -303,7 +303,7 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public void onProxy() {
-				showProxyDialog();
+				net.showProxyDialog();
 			}
 
 			@Override
@@ -631,7 +631,7 @@ public class MicroActivity extends AppCompatActivity {
 		pendingLock = false;
 		pendingSlot = 0;
 		pendingLabel = null;
-		loadNet(session, session.slot);
+		net.load(session, session.slot);
 		Session prev = Session.active();
 		if (prev != null && prev != session) {
 			detachSession(prev);
@@ -726,7 +726,7 @@ public class MicroActivity extends AppCompatActivity {
 			int sl = f0.optInt("s", 1);
 			if (sl > 0 && sl != f.slot) {
 				f.slot = sl;
-				loadNet(f, sl);
+				net.load(f, sl);
 			}
 			String lb = f0.optString("l", "");
 			if (!lb.isEmpty()) {
@@ -1044,7 +1044,7 @@ public class MicroActivity extends AppCompatActivity {
 					}
 					restartBatch(nos);
 				})
-				.setNeutralButton("Đổi proxy", (d, w) -> showProxyDialog())
+				.setNeutralButton("Đổi proxy", (d, w) -> net.showProxyDialog())
 				.setNegativeButton(android.R.string.cancel, null)
 				);
 	}
@@ -1211,137 +1211,47 @@ public class MicroActivity extends AppCompatActivity {
 		});
 	}
 
-	// ------------------------------------------------------------ proxy / IP redirect
+	// ------------------------------------------------------------ cầu nối cho các lớp điều khiển tách riêng
 
-	private SharedPreferences netPrefs() {
-		// tiến trình game đọc cài đặt do tiến trình chính ghi (quản lý proxy ở Thiết lập)
-		return getSharedPreferences(getPackageName() + "_preferences", MODE_MULTI_PROCESS);
+	private final NetController net = new NetController(this);
+
+	boolean isGridMode() {
+		return gridMode;
 	}
 
-	private void loadNet(Session s, int tabNo) {
-		SharedPreferences sp = netPrefs();
-		ProxyStore.applyTo(sp, tabNo, s);
-		s.net.redirects = sp.getString("che779_redirects", "");
+	boolean isFloating() {
+		return floating;
 	}
 
-	private EditText multiLine(String text, String hint) {
-		EditText e = new EditText(this);
-		e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-		e.setMinLines(5);
-		e.setGravity(android.view.Gravity.TOP);
-		e.setHint(hint);
-		e.setText(text);
-		return e;
+	java.util.List<Session> sessions() {
+		return tabs;
 	}
 
-	private static final int REQ_PROXY_FILE = 7791;
-	private java.util.function.Consumer<String> proxyFileCb;
-
-	private ProxyUi.Host proxyHost() {
-		return new ProxyUi.Host() {
-			@Override
-			public android.content.Context ctx() {
-				return dctx();
-			}
-
-			@Override
-			public AlertDialog show(AlertDialog.Builder b) {
-				try {
-					AlertDialog d = b.create();
-					if (floating && d.getWindow() != null) {
-						d.getWindow().setType(Build.VERSION.SDK_INT >= 26 ? 2038 : 2003);
-					}
-					DialogGate.present(d);
-					return d;
-				} catch (Exception e) {
-					e.printStackTrace();
-					return null;
-				}
-			}
-
-			@Override
-			public void pickFile(java.util.function.Consumer<String> onText) {
-				proxyFileCb = onText;
-				try {
-					Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-					i.addCategory(Intent.CATEGORY_OPENABLE);
-					i.setType("*/*");
-					i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/*", "application/json", "text/csv",
-							"application/csv", "application/octet-stream"});
-					startActivityForResult(i, REQ_PROXY_FILE);
-				} catch (Exception e) {
-					Toast.makeText(MicroActivity.this,
-							"Không mở được trình chọn file ở chế độ này, hãy dùng \"Dán văn bản\"",
-							Toast.LENGTH_LONG).show();
-				}
-			}
-
-			@Override
-			public java.util.List<Session> tabs() {
-				return tabs;
-			}
-
-			@Override
-			public int slotOf(Session s) {
-				return MicroActivity.this.slotOf(s);
-			}
-
-			@Override
-			public Session active() {
-				return Session.active();
-			}
-
-			@Override
-			public SharedPreferences prefs() {
-				return netPrefs();
-			}
-
-			@Override
-			public void toast(String msg) {
-				Toast.makeText(MicroActivity.this, msg, Toast.LENGTH_SHORT).show();
-			}
-
-			@Override
-			public void redirect() {
-				editRedirects();
-			}
-		};
+	int slotOfSession(Session s) {
+		return slotOf(s);
 	}
 
-	/** Proxy: form đơn ở chế độ danh sách; bảng theo tab ở chế độ lưới và trong cửa sổ nổi. */
-	private void showProxyDialog() {
-		if (DialogGate.busy()) {
-			return; // đang có hộp thoại: bỏ qua lần bấm dồn
+	android.content.Context dialogContext() {
+		return dctx();
+	}
+
+	void showBuilder(AlertDialog.Builder b) {
+		showDlg(b);
+	}
+
+	/** Như {@link #showDlg} nhưng trả hộp thoại đã hiện (hoặc null nếu lỗi). */
+	AlertDialog presentDialog(AlertDialog.Builder b) {
+		try {
+			AlertDialog d = b.create();
+			if (floating && d.getWindow() != null) {
+				d.getWindow().setType(Build.VERSION.SDK_INT >= 26 ? 2038 : 2003);
+			}
+			DialogGate.present(d);
+			return d;
+		} catch (Exception e) {
+			e.printStackTrace();
+			return null;
 		}
-		final Session cur = Session.active();
-		if (cur == null) {
-			return;
-		}
-		if (gridMode || floating) {
-			ProxyUi.showTable(proxyHost());
-		} else {
-			ProxyUi.showForm(proxyHost(), cur, null);
-		}
-	}
-
-	private void editRedirects() {
-		if (DialogGate.busy()) {
-			return; // đang có hộp thoại: bỏ qua lần bấm dồn
-		}
-		final EditText input = multiLine(netPrefs().getString("che779_redirects", ""),
-				"Mỗi dòng một luật: ip_cu[:port]=ip_moi[:port]\nVí dụ: game.example.com:19129=10.0.0.5:19129");
-		showDlg(new DialogGate.Builder(dctx())
-				.setTitle("Chuyển hướng IP")
-				.setView(input)
-				.setPositiveButton(android.R.string.ok, (d, w) -> {
-					String text = input.getText().toString();
-					netPrefs().edit().putString("che779_redirects", text).apply();
-					for (Session t : tabs) {
-						t.net.redirects = text;
-					}
-				})
-				.setNegativeButton(android.R.string.cancel, null)
-				);
 	}
 
 	/** Mở thêm game tốn RAM: báo cho người dùng còn bao nhiêu trước khi máy bị đuối. */
@@ -1934,7 +1844,7 @@ public class MicroActivity extends AppCompatActivity {
 
 				@Override
 				public void onProxy() {
-					showProxyDialog();
+					net.showProxyDialog();
 				}
 
 				@Override
@@ -3135,7 +3045,7 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public void proxy() {
-				showProxyDialog();
+				net.showProxyDialog();
 			}
 
 			@Override
@@ -3262,9 +3172,9 @@ public class MicroActivity extends AppCompatActivity {
 		} else if (id == R.id.action_restart_tab) {
 			showRestartDialog();
 		} else if (id == R.id.action_proxy) {
-			showProxyDialog();
+			net.showProxyDialog();
 		} else if (id == R.id.action_redirect) {
-			editRedirects();
+			net.editRedirects();
 		} else if (id == R.id.action_macro) {
 			showMacroDialog();
 		} else if (id == R.id.action_power) {
@@ -3458,34 +3368,7 @@ public class MicroActivity extends AppCompatActivity {
 
 	public void onActivityResult(int requestCode, int resultCode, Intent data) {
 		super.onActivityResult(requestCode, resultCode, data);
-		if (requestCode == REQ_PROXY_FILE) {
-			final java.util.function.Consumer<String> cb = proxyFileCb;
-			proxyFileCb = null;
-			if (resultCode == RESULT_OK && data != null && data.getData() != null && cb != null) {
-				final android.net.Uri uri = data.getData();
-				new Thread(() -> {
-					String text = null;
-					try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-						java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-						byte[] buf = new byte[8192];
-						int n;
-						while (in != null && (n = in.read(buf)) > 0 && bo.size() < (2 << 20)) {
-							bo.write(buf, 0, n);
-						}
-						text = bo.toString("UTF-8");
-					} catch (Exception e) {
-						e.printStackTrace();
-					}
-					final String t = text;
-					runOnUiThread(() -> {
-						if (t == null) {
-							Toast.makeText(this, "Không đọc được file", Toast.LENGTH_SHORT).show();
-						} else {
-							cb.accept(t);
-						}
-					});
-				}, "proxy-import").start();
-			}
+		if (net.onActivityResult(requestCode, resultCode, data)) {
 			return;
 		}
 		ContextHolder.notifyOnActivityResult(requestCode, resultCode, data);
