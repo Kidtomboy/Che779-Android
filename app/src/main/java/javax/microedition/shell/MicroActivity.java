@@ -112,10 +112,6 @@ public class MicroActivity extends AppCompatActivity {
 	private boolean gridVkOn = false;
 	private boolean floating;
 	private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-	private android.widget.TextView sleepView;
-	private boolean sleeping;
-	private int treoBeforeSleep;
-	private final Runnable sleepRunnable = this::enterSleep;
 	private MemoryGuard memoryGuard;
 
 	public ActivityMicroBinding binding;
@@ -774,88 +770,32 @@ public class MicroActivity extends AppCompatActivity {
 		}, 2500);
 	}
 
-	// ------------------------------------------------------------ power modes
+	// ------------------------------------------------------------ chế độ pin và tự ngủ (lớp PowerController)
 
-	private int powerMode;
 	static final String[] POWER_NAMES = {"Bình thường", "Tiết kiệm pin", "Siêu tiết kiệm", "Headless (chạy ngầm, không vẽ)"};
-
-	public int powerMode() {
-		return powerMode;
-	}
-
-	private boolean prefPowerApplied;
+	private final PowerController power = new PowerController(this);
 	private boolean relayoutPending;
 
-	/** Áp dụng chế độ pin / headless chọn trong Cài đặt, một lần cho mỗi activity. */
-	private void applyPowerPrefs() {
-		if (prefPowerApplied || Session.count() == 0) {
-			return;
-		}
-		prefPowerApplied = true;
-		MidletClock.setSpeedPercent(PreferenceManager.getDefaultSharedPreferences(this).getInt("game_speed_pct", 100));
-		android.content.SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(this);
-		int m = 0;
-		try {
-			m = Integer.parseInt(p.getString("pref_power_mode", "0"));
-		} catch (NumberFormatException ignored) {
-		}
-		if (p.getBoolean("pref_headless", false)) {
-			m = 3;
-		}
-		if (m > 0) {
-			skipBack = true;
-			applyPowerMode(m);
-			skipBack = false;
-		}
+	public int powerMode() {
+		return power.mode();
 	}
 
-	private boolean skipBack;
-
 	public void applyPowerMode(int mode) {
-		powerMode = mode;
-		if (mode == 0) {
-			for (Session t : Session.all()) {
-				if (t.fpsBackup >= 0) {
-					t.dc.fpsLimit = t.fpsBackup;
-					t.fpsBackup = -1;
-				}
-			}
-			Session.setTreo(0);
-		} else {
-			int fps = mode == 1 ? 20 : 8;
-			for (Session t : Session.all()) {
-				if (t.fpsBackup < 0) {
-					t.fpsBackup = t.dc.fpsLimit;
-				}
-				if (mode != 3) {
-					t.dc.fpsLimit = fps;
-				}
-			}
-			Session.setTreo(mode == 3 ? 2 : 1);
-		}
-		if (mode == 3) {
-			getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-			if (!skipBack) {
-				moveTaskToBack(true);
-			}
-		}
-		BubbleService.refresh(getApplicationContext());
+		power.apply(mode);
 	}
 
 	/** Dùng cho ô Cài đặt nhanh. */
 	public void cyclePowerMode() {
-		uiHandler.post(() -> applyPowerMode((powerMode + 1) % POWER_NAMES.length));
+		power.cycle();
 	}
 
-	private void showPowerDialog() {
-		new DialogGate.Builder(this)
-				.setTitle("Chế độ pin")
-				.setSingleChoiceItems(POWER_NAMES, powerMode, (d, w) -> {
-					d.dismiss();
-					applyPowerMode(w);
-				})
-				.setNegativeButton(android.R.string.cancel, null)
-				.show();
+	void removeUi(Runnable r) {
+		uiHandler.removeCallbacks(r);
+	}
+
+	/** Khung ngoài cùng của màn game (nơi phủ màn hình ngủ); null khi chưa dựng xong. */
+	ViewGroup frameView() {
+		return binding == null ? null : binding.midletFrame;
 	}
 
 	/** Gỡ các phần đang hiện của tab sắp xuống nền. */
@@ -1485,64 +1425,10 @@ public class MicroActivity extends AppCompatActivity {
 		}
 	}
 
-	private int sleepDelayMs() {
-		try {
-			String v = PreferenceManager.getDefaultSharedPreferences(this).getString("pref_auto_sleep_sec", "0");
-			return Integer.parseInt(v.trim()) * 1000;
-		} catch (Exception e) {
-			return 0;
-		}
-	}
-
-	private void resetSleepTimer() {
-		uiHandler.removeCallbacks(sleepRunnable);
-		int delay = sleepDelayMs();
-		if (!sleeping && delay > 0 && visible && !floating) {
-			uiHandler.postDelayed(sleepRunnable, delay);
-		}
-	}
-
-	/** Màn hình đen, không vẽ: game vẫn chạy nhưng máy gần như không phải làm gì. */
-	private void enterSleep() {
-		if (sleeping || binding == null) {
-			return;
-		}
-		sleeping = true;
-		treoBeforeSleep = Session.treo;
-		Session.setTreo(2);
-		WindowManager.LayoutParams lp = getWindow().getAttributes();
-		lp.screenBrightness = 0.01f;
-		getWindow().setAttributes(lp);
-		sleepView = new android.widget.TextView(this);
-		sleepView.setBackgroundColor(0xFF000000);
-		sleepView.setTextColor(0xFF6B7380);
-		sleepView.setGravity(android.view.Gravity.CENTER);
-		sleepView.setText("Ấn vào đây để trở lại game");
-		sleepView.setOnClickListener(v -> wake());
-		binding.midletFrame.addView(sleepView, new android.widget.FrameLayout.LayoutParams(
-				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-	}
-
-	private void wake() {
-		if (!sleeping) {
-			return;
-		}
-		sleeping = false;
-		if (sleepView != null && binding != null) {
-			binding.midletFrame.removeView(sleepView);
-		}
-		sleepView = null;
-		Session.setTreo(treoBeforeSleep);
-		WindowManager.LayoutParams lp = getWindow().getAttributes();
-		lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
-		getWindow().setAttributes(lp);
-		resetSleepTimer();
-	}
-
 	@Override
 	public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
-		if (!sleeping) {
-			resetSleepTimer();
+		if (!power.isSleeping()) {
+			power.resetSleepTimer();
 		}
 		if (macro.isRecording()) {
 			recordTouch(ev);
@@ -1876,7 +1762,7 @@ public class MicroActivity extends AppCompatActivity {
 		if (binding == null || floating || tabs.isEmpty() || isFinishing()) {
 			return;
 		}
-		applyPowerPrefs();
+		power.applyPrefs();
 		android.content.SharedPreferences bp = PreferenceManager.getDefaultSharedPreferences(this);
 		if (!bp.getBoolean("pref_bubble_enabled", true) || bp.getBoolean("pref_bubble_only_hang", false)) {
 			return;
@@ -2025,8 +1911,8 @@ public class MicroActivity extends AppCompatActivity {
 			relayoutPending = true; // done once the window has focus and the system bars settled
 		}
 		showInAppBubble();
-		if (powerMode == 3) {
-			applyPowerMode(0);
+		if (power.mode() == 3) {
+			power.apply(0);
 			if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean(PREF_KEEP_SCREEN, false)) {
 				getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 			}
@@ -2036,7 +1922,7 @@ public class MicroActivity extends AppCompatActivity {
 		TaskCore.setForeground(true);
 		TaskCore.STORE.addListener(pauseListener);
 		updatePauseCover();
-		resetSleepTimer();
+		power.resetSleepTimer();
 		MidletThread.resumeApp();
 		uiHandler.postDelayed(keypadCtl::autoShow, 600);
 	}
@@ -2062,7 +1948,7 @@ public class MicroActivity extends AppCompatActivity {
 		}
 		TaskCore.STORE.removeListener(pauseListener);
 		Che779Backup.saveAsync(this);
-		uiHandler.removeCallbacks(sleepRunnable);
+		power.cancelSleepTimer();
 		hideSoftInput();
 		if (!floating && !bubbleAllowed()) {
 			MidletThread.pauseApp();
@@ -2713,7 +2599,8 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public String powerText() {
-				return powerMode >= 0 && powerMode < POWER_NAMES.length ? POWER_NAMES[powerMode].split(" \\(")[0] : "";
+				int pm = power.mode();
+				return pm >= 0 && pm < POWER_NAMES.length ? POWER_NAMES[pm].split(" \\(")[0] : "";
 			}
 
 			@Override
@@ -2759,7 +2646,7 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public void power() {
-				showPowerDialog();
+				power.showDialog();
 			}
 
 			@Override
@@ -2922,9 +2809,9 @@ public class MicroActivity extends AppCompatActivity {
 		} else if (id == R.id.action_macro) {
 			showMacroDialog();
 		} else if (id == R.id.action_power) {
-			showPowerDialog();
+			power.showDialog();
 		} else if (id == R.id.action_sleep_now) {
-			enterSleep();
+			power.enterSleep();
 		} else if (id == R.id.action_save_log) {
 			saveLog();
 		} else if (id == R.id.action_lock_orientation) {
@@ -3192,7 +3079,7 @@ public class MicroActivity extends AppCompatActivity {
 		if (memoryGuard != null) {
 			memoryGuard.stop();
 		}
-		uiHandler.removeCallbacks(sleepRunnable);
+		power.cancelSleepTimer();
 		// Bị xóa khỏi danh sách gần đây khi game còn chạy: giữ game (cùng bong bóng và
 		// notification) alive. Only the user's explicit exit (main menu / notification "Dừng") stops them.
 		boolean keepAlive = !exiting && !isChangingConfigurations() && Session.count() > 0;
