@@ -288,12 +288,12 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public void onNokia() {
-				openKeypad(KeypadFactory.NOKIA);
+				keypadCtl.open(KeypadFactory.NOKIA);
 			}
 
 			@Override
 			public void onAndroid() {
-				openKeypad(KeypadFactory.ANDROID);
+				keypadCtl.open(KeypadFactory.ANDROID);
 			}
 
 			@Override
@@ -1178,7 +1178,7 @@ public class MicroActivity extends AppCompatActivity {
 			if (tabs.isEmpty() && again == null) {
 				// tab cuối bị đóng qua đường nhiều tab: không còn tab kề để hiện, nên thoát gọn
 				// thay vì để khung trống trên màn hình
-				hideKeypad();
+				keypadCtl.hide();
 				host().removeAllViews();
 				MidletThread.finishApp();
 				return;
@@ -1441,7 +1441,7 @@ public class MicroActivity extends AppCompatActivity {
 		if (!gridMode) {
 			return;
 		}
-		hideKeypad();
+		keypadCtl.hide();
 		gridMode = false;
 		Session.grid = false;
 		if (Session.syncKeys) {
@@ -1470,7 +1470,7 @@ public class MicroActivity extends AppCompatActivity {
 			attachVk(act);
 			// view cũ còn nằm trong ô lưới: xóa đi để dựng cái mới (sửa lỗi màn hình trắng)
 			ViewHandler.postEvent(new SetCurrentEvent(act.current, act.current));
-			showListKeypad();
+			keypadCtl.showList();
 		}
 		refreshTabBar();
 		MidletThread.resumeApp();
@@ -2038,7 +2038,7 @@ public class MicroActivity extends AppCompatActivity {
 		updatePauseCover();
 		resetSleepTimer();
 		MidletThread.resumeApp();
-		uiHandler.postDelayed(this::autoShowKeypad, 600);
+		uiHandler.postDelayed(keypadCtl::autoShow, 600);
 	}
 
 	@Override
@@ -2237,194 +2237,44 @@ public class MicroActivity extends AppCompatActivity {
 	// ------------------------------------------------------------ sync keys list
 
 	private void showSyncDialog() {
-		if (DialogGate.busy()) {
-			return; // đang có hộp thoại: bỏ qua lần bấm dồn
-		}
-		final java.util.List<Session> list = new java.util.ArrayList<>(tabs);
-		if (list.isEmpty()) {
-			return;
-		}
-		boolean any = false;
-		for (Session t : list) {
-			any |= t.syncGroup > 0;
-		}
-		if (!any) {
-			Session.autoGroup(list);
-		}
-		final int[] grp = new int[list.size()];
-		LinearLayout box = new LinearLayout(dctx());
-		box.setOrientation(LinearLayout.VERTICAL);
-		int pad = (int) (16 * getResources().getDisplayMetrics().density);
-		box.setPadding(pad, pad / 2, pad, 0);
-		for (int i = 0; i < list.size(); i++) {
-			final int idx = i;
-			Session t = list.get(i);
-			grp[i] = t.syncGroup;
-			String nm = t.label != null && !t.label.isEmpty() ? " · " + t.label : "";
-			final android.widget.TextView row = new android.widget.TextView(dctx());
-			row.setTextSize(16);
-			row.setPadding(0, pad / 2, 0, pad / 2);
-			row.setText("Tab " + (i + 1) + nm + " — " + (t.appName == null ? "" : t.appName));
-			final android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
-			dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-			int sz = (int) (22 * getResources().getDisplayMetrics().density);
-			dot.setSize(sz, sz);
-			dot.setColor(Session.GROUP_COLORS[grp[i]]);
-			row.setCompoundDrawablesWithIntrinsicBounds(null, null, dot, null);
-			row.setCompoundDrawablePadding(pad);
-			row.setOnClickListener(v -> {
-				grp[idx] = (grp[idx] + 1) % Session.GROUP_COLORS.length;
-				dot.setColor(Session.GROUP_COLORS[grp[idx]]);
-				row.invalidate();
-			});
-			box.addView(row);
-		}
-		showDlg(new DialogGate.Builder(dctx())
-				.setTitle("Đồng bộ phím: chạm số tab để đổi màu nhóm")
-				.setView(box)
-				.setPositiveButton("Áp dụng", (d, w) -> {
-					int[] cnt = new int[Session.GROUP_COLORS.length];
-					for (int i = 0; i < list.size(); i++) {
-						Session t = list.get(i);
-						t.syncGroup = grp[i];
-						t.sync = grp[i] > 0;
-						cnt[grp[i]]++;
-					}
-					boolean ok = false;
-					for (int g = 1; g < cnt.length; g++) {
-						ok |= cnt[g] >= 2;
-					}
-					Session.syncKeys = ok;
-					if (bottomBar != null) {
-						bottomBar.setSyncOn(Session.syncKeys);
-					}
-					if (tabBar != null) {
-						tabBar.update(tabs, Session.active());
-					}
-					if (!ok) {
-						Toast.makeText(this, "Cần ít nhất 2 tab cùng một màu để đồng bộ", Toast.LENGTH_SHORT).show();
-					}
-				})
-				.setNeutralButton("Tắt đồng bộ", (d, w) -> {
-					Session.syncKeys = false;
-					for (Session t : list) {
-						t.sync = false;
-						t.syncGroup = 0;
-					}
-					if (tabBar != null) {
-						tabBar.update(tabs, Session.active());
-					}
-					if (bottomBar != null) {
-						bottomBar.setSyncOn(false);
-					}
-				})
-				.setNegativeButton(android.R.string.cancel, null)
-				);
+		new SyncKeysDialog(this).show();
 	}
 
-	// ------------------------------------------------------------ keypad popup (grid mode)
-
-	private View keypad;
-	private int keypadType;
-
-	private void rebuildKeypad() {
-		hideKeypad();
-		if (gridMode) {
-			showKeypad();
-		} else {
-			showListKeypad();
-		}
-	}
-
-	/** Biểu tượng thanh dưới: mở bàn phím Nokia hoặc Android, hoặc đóng nếu đang mở. */
-	private void openKeypad(int type) {
-		keypadClosedByUser = false;
-		if (keypad != null && keypadType == type) {
-			closeKeypad();
-			return;
-		}
-		KeypadFactory.setType(this, type);
-		rebuildKeypad();
-	}
-
-	/** Đóng bàn phím; ở chế độ danh sách, bàn phím ảo J2ME hiện lại. */
-	private void closeKeypad() {
-		keypadClosedByUser = true;
-		// J2ME VK stays hidden after a keypad was used (ghost-button fix)
-		hideKeypad();
-	}
-
-	private KeypadView.Sink keypadSink() {
-		return new KeypadView.Sink() {
-			@Override
-			public void key(int[] codes, boolean down) {
-				sendKeys(codes, down);
-			}
-
-			@Override
-			public void close() {
-				closeKeypad();
-			}
-		};
-	}
-
-	/** Chế độ danh sách: bàn phím của ta vẽ đè lên bàn phím ảo J2ME (hỏng hoặc thiếu). */
-	private void showListKeypad() {
-		Session a = Session.active();
-		hideKeypad();
-		if (a == null || gridMode || binding == null) {
-			return;
-		}
-		if (a.vk != null) {
-			binding.overlayView.removeLayer(a.vk);
-		}
-		keypadType = KeypadFactory.type(this);
-		keypad = KeypadFactory.create(this, keypadType, 44, 20, keypadSink(), this::rebuildKeypad);
-		// gắn phía trên thanh dưới: khung game co lại thay vì bị bàn phím che
-		binding.virtualDisplay.addView(keypad, Math.max(0, binding.virtualDisplay.getChildCount() - 1),
-				new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+	/** Cập nhật thanh dưới và thanh tab sau khi nhóm đồng bộ phím đổi. */
+	void refreshSyncUi() {
 		if (bottomBar != null) {
-			bottomBar.setKeypad(keypadType, true);
+			bottomBar.setSyncOn(Session.syncKeys);
+		}
+		if (tabBar != null) {
+			tabBar.update(tabs, Session.active());
 		}
 	}
 
-	/** Người dùng đã tự đóng bàn phím: không tự hiện lại cho tới khi họ mở. */
-	private boolean keypadClosedByUser;
+	// ------------------------------------------------------------ bàn phím ảo của Che779 (lớp KeypadController)
 
-	/** Chế độ danh sách: tự hiện bàn phím Che779 khi vào game (trừ khi người dùng đã đóng). */
-	private void autoShowKeypad() {
-		autoShowKeypad(0);
+	private final KeypadController keypadCtl = new KeypadController(this);
+
+	/** Khung dọc chứa thanh tab, game, bàn phím và thanh dưới; null khi activity chưa dựng xong. */
+	ViewGroup displayColumn() {
+		return binding == null ? null : binding.virtualDisplay;
 	}
 
-	private void autoShowKeypad(final int attempt) {
-		if (keypad != null || gridMode || keypadClosedByUser || floating || binding == null) {
-			return;
-		}
-		Session a = Session.active();
-		if (a != null && a.current != null) {
-			showListKeypad();
-		} else if (attempt < 10) {
-			// game chưa hiện xong: thử lại
-			uiHandler.postDelayed(() -> autoShowKeypad(attempt + 1), 700);
+	void removeVkLayer(Session s) {
+		if (binding != null && s != null && s.vk != null) {
+			binding.overlayView.removeLayer(s.vk);
 		}
 	}
 
-	private void hideKeypad() {
-		if (keypad != null) {
-			try {
-				if (keypad.getParent() instanceof ViewGroup) {
-					((ViewGroup) keypad.getParent()).removeView(keypad);
-				}
-			} catch (Exception ignored) {
-			}
-			keypad = null;
-		}
+	void setBottomKeypad(int type, boolean on) {
 		if (bottomBar != null) {
-			bottomBar.setKeypad(keypadType, false);
+			bottomBar.setKeypad(type, on);
 		}
 	}
 
-	/** Gửi mã phím J2ME (đường chéo là hai phím) tới tab đang chọn. */
+	void postUi(Runnable r, long delayMs) {
+		uiHandler.postDelayed(r, delayMs);
+	}
+
 	// ------------------------------------------------------------ macro phím
 
 	private final MacroManager macro = new MacroManager(this);
@@ -2562,6 +2412,7 @@ public class MicroActivity extends AppCompatActivity {
 		return true;
 	}
 
+	/** Gửi mã phím J2ME (đường chéo là hai phím) tới tab đang chọn. */
 	void sendKey(int code, boolean down) {
 		if (typeIntoFocus(code, down)) {
 			return;
@@ -2590,17 +2441,6 @@ public class MicroActivity extends AppCompatActivity {
 				down ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, android));
 	}
 
-	private void showKeypad() {
-		keypadType = KeypadFactory.type(this);
-		keypad = KeypadFactory.create(this, keypadType, 40, 20, keypadSink(), this::rebuildKeypad);
-		// gắn phía trên thanh dưới: lưới co lại thay vì bị che
-		binding.virtualDisplay.addView(keypad, Math.max(0, binding.virtualDisplay.getChildCount() - 1),
-				new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-		if (bottomBar != null) {
-			bottomBar.setKeypad(keypadType, true);
-		}
-	}
-
 	// ------------------------------------------------------------ exit
 
 	private boolean exiting;
@@ -2611,7 +2451,7 @@ public class MicroActivity extends AppCompatActivity {
 		macro.stop();
 		FloatingController.get(this).hide();
 		hideSoftInput();
-		hideKeypad();
+		keypadCtl.hide();
 		try {
 			stopService(new Intent(this, IsoSlots.service(IsoSlots.current())));
 		} catch (Exception ignored) {
@@ -2883,7 +2723,7 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public boolean keypadOpen(int type) {
-				return keypad != null && keypadType == type;
+				return keypadCtl.isOpen(type);
 			}
 
 			@Override
@@ -2929,7 +2769,7 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public void keypad(int type) {
-				openKeypad(type);
+				keypadCtl.open(type);
 			}
 
 			@Override
