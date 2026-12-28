@@ -37,11 +37,11 @@ final class PanelController {
 			@Override
 			public void select(Session s) {
 				if (a.gridMode) {
-					a.focusGrid(s);
+					a.grid.focusGrid(s);
 				} else {
 					a.activate(s);
 				}
-				a.updateFloatLabel();
+				a.grid.updateFloatLabel();
 			}
 
 			@Override
@@ -139,9 +139,9 @@ final class PanelController {
 			@Override
 			public void toggleGrid() {
 				if (a.gridMode) {
-					a.exitGrid();
+					a.grid.exitGrid();
 				} else {
-					a.promptGrid();
+					a.grid.promptGrid();
 				}
 			}
 
@@ -201,11 +201,11 @@ final class PanelController {
 				.setTitle(a.getString(R.string.action_tasks) + " (" + names.length + ")")
 				.setItems(names, (d, which) -> {
 					if (a.gridMode) {
-						a.focusGrid(list.get(which));
+						a.grid.focusGrid(list.get(which));
 					} else {
 						a.activate(list.get(which));
 					}
-					a.updateFloatLabel();
+					a.grid.updateFloatLabel();
 				})
 				.setNeutralButton("Đóng tab đang chọn", (d, w) -> {
 					Session cur = Session.active();

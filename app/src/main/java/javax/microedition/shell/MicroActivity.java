@@ -103,13 +103,7 @@ public class MicroActivity extends AppCompatActivity {
 	final java.util.ArrayList<Session> tabs = new java.util.ArrayList<>();
 	private TabBar tabBar;
 	boolean gridMode;
-	private final java.util.ArrayList<GridPanel> panels = new java.util.ArrayList<>();
-	private final java.util.HashMap<GridPanel, ViewGroup> panelHost = new java.util.HashMap<>();
-	private final java.util.HashMap<GridPanel, java.util.List<Session>> panelSessions = new java.util.HashMap<>();
-	private boolean multiWin;
-	private boolean preGrid;
-	private BottomBar bottomBar;
-	private boolean gridVkOn = false;
+	BottomBar bottomBar;
 	boolean floating;
 	private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 	private MemoryGuard memoryGuard;
@@ -197,7 +191,7 @@ public class MicroActivity extends AppCompatActivity {
 			Session target = Session.get(openTab);
 			if (target != null && tabs.contains(target)) {
 				if (gridMode) {
-					focusGrid(target);
+					grid.focusGrid(target);
 				} else {
 					activate(target);
 				}
@@ -213,7 +207,7 @@ public class MicroActivity extends AppCompatActivity {
 			@Override
 			public void onSelect(Session s) {
 				if (gridMode) {
-					focusGrid(s);
+					grid.focusGrid(s);
 				} else {
 					activate(s);
 				}
@@ -276,9 +270,9 @@ public class MicroActivity extends AppCompatActivity {
 			@Override
 			public void onGrid() {
 				if (gridMode) {
-					exitGrid();
+					grid.exitGrid();
 				} else {
-					promptGrid();
+					grid.promptGrid();
 				}
 			}
 
@@ -520,7 +514,7 @@ public class MicroActivity extends AppCompatActivity {
 		return blockedByLock(s);
 	}
 
-	private boolean blockedByLock(Session s) {
+	boolean blockedByLock(Session s) {
 		if (s != null && s.isLocked()) {
 			Toast.makeText(this, "Tab " + slotOf(s) + " đang khóa. Mở khóa trong menu trước", Toast.LENGTH_SHORT).show();
 			return true;
@@ -669,12 +663,12 @@ public class MicroActivity extends AppCompatActivity {
 		inputMethodManager = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
 		refreshTabBar();
 		saveTabs();
-		if (multiWin) {
-			resyncMulti();
+		if (grid.multiWin) {
+			grid.resyncMulti();
 		} else if (gridMode) {
-			rebuildGrid();
+			grid.rebuildGrid();
 		}
-		showInAppBubble();
+		grid.showInAppBubble();
 		startWatchdog();
 		try {
 			loadMIDlet();
@@ -774,7 +768,8 @@ public class MicroActivity extends AppCompatActivity {
 
 	static final String[] POWER_NAMES = {"Bình thường", "Tiết kiệm pin", "Siêu tiết kiệm", "Headless (chạy ngầm, không vẽ)"};
 	final PowerController power = new PowerController(this);
-	private final PanelController quick = new PanelController(this);
+	final PanelController quick = new PanelController(this);
+	final GridController grid = new GridController(this);
 	private boolean relayoutPending;
 
 	public int powerMode() {
@@ -800,7 +795,7 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	/** Gỡ các phần đang hiện của tab sắp xuống nền. */
-	private void detachSession(Session s) {
+	void detachSession(Session s) {
 		VirtualKeyboard vk = s.vk;
 		if (vk != null) {
 			binding.overlayView.removeLayer(vk);
@@ -835,11 +830,11 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	/** Chiều cao thanh tab; lớp phủ (bàn phím ảo) cũng phải dịch xuống theo. */
-	private int tabBarHeight() {
+	int tabBarHeight() {
 		return tabBar == null ? 0 : tabBar.heightPx();
 	}
 
-	private void refreshTabBar() {
+	void refreshTabBar() {
 		if (tabBar != null) {
 			tabBar.setGrid(gridMode);
 			tabBar.update(tabs, Session.active());
@@ -1120,7 +1115,7 @@ public class MicroActivity extends AppCompatActivity {
 				// tab cuối bị đóng qua đường nhiều tab: không còn tab kề để hiện, nên thoát gọn
 				// thay vì để khung trống trên màn hình
 				keypadCtl.hide();
-				host().removeAllViews();
+				grid.host().removeAllViews();
 				MidletThread.finishApp();
 				return;
 			}
@@ -1132,10 +1127,10 @@ public class MicroActivity extends AppCompatActivity {
 					Session.setActive(neighbour);
 					attachVk(neighbour);
 				}
-				if (multiWin) {
-					resyncMulti();
+				if (grid.multiWin) {
+					grid.resyncMulti();
 				} else {
-					rebuildGrid();
+					grid.rebuildGrid();
 				}
 				refreshTabBar();
 				return;
@@ -1148,7 +1143,7 @@ public class MicroActivity extends AppCompatActivity {
 					vk.setView(binding.overlayView);
 					binding.overlayView.addLayer(vk);
 				}
-				host().removeAllViews();
+				grid.host().removeAllViews();
 				ViewHandler.postEvent(new SetCurrentEvent(null, neighbour.current));
 				MidletThread.resumeApp();
 			}
@@ -1217,204 +1212,13 @@ public class MicroActivity extends AppCompatActivity {
 		}
 	}
 
-	private void attachVk(Session s) {
+	void attachVk(Session s) {
 		VirtualKeyboard vk = s.vk;
-		if (vk != null && (!gridMode || gridVkOn)) {
+		if (vk != null && (!gridMode || grid.gridVkOn)) {
 			vk.setView(binding.overlayView);
 			binding.overlayView.addLayer(vk);
 		}
 		binding.overlayView.setVisibility(true);
-	}
-
-	void promptGrid() {
-		if (tabs.isEmpty()) {
-			return;
-		}
-		final EditText input = new EditText(this);
-		input.setInputType(InputType.TYPE_CLASS_NUMBER);
-		input.setText(String.valueOf(Math.max(2, tabs.size())));
-		input.setSelectAllOnFocus(true);
-		new DialogGate.Builder(this)
-				.setTitle("Chế độ lưới: nhập số ô (N)")
-				.setMessage("Thiếu ô nào sẽ tự mở thêm bản sao game của tab 1. Mỗi ô tốn thêm RAM.")
-				.setView(input)
-				.setPositiveButton(android.R.string.ok, (d, w) -> {
-					int n = tabs.size();
-					try {
-						n = Integer.parseInt(input.getText().toString().trim());
-					} catch (NumberFormatException ignored) {
-					}
-					startGrid(Math.max(1, Math.min(n, 36)));
-				})
-				.setNegativeButton(android.R.string.cancel, null)
-				.show();
-	}
-
-	private void startGrid(int n) {
-		Session keep = Session.active();
-		while (tabs.size() < n) {
-			int before = tabs.size();
-			cloneFirstTab();
-			if (tabs.size() == before) {
-				break;
-			}
-		}
-		if (keep != null && keep != Session.active() && tabs.contains(keep)) {
-			detachSession(Session.active());
-			Session.setActive(keep);
-		}
-		enterGrid();
-	}
-
-	private void enterGrid() {
-		gridMode = true;
-		Session.grid = true;
-		host().removeAllViews();
-		GridPanel gp = new GridPanel(this, this::focusGrid);
-		panels.clear();
-		panelHost.clear();
-		panelSessions.clear();
-		panels.add(gp);
-		panelHost.put(gp, host());
-		panelSessions.put(gp, tabs);
-		bottomBar.setGridMode(true, Session.syncKeys);
-		if (gridLayoutL != null) {
-			host().removeOnLayoutChangeListener(gridLayoutL);
-		}
-		gridLayoutL = (v, l, t, r, b, ol, ot, or2, ob) -> {
-			if (!multiWin && !panels.isEmpty() && panels.get(0).sizeChanged(r - l, b - t)) {
-				rebuildGrid(); // khung đổi cỡ (cửa sổ nổi, xoay màn hình): xếp lại ô
-			}
-		};
-		host().addOnLayoutChangeListener(gridLayoutL);
-		host().addView(gp, new android.widget.FrameLayout.LayoutParams(
-				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-		LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) binding.toolbar.getLayoutParams();
-		lp.height = 0;
-		binding.toolbar.setLayoutParams(lp);
-		Objects.requireNonNull(getSupportActionBar()).hide();
-		hideSystemUI();
-		binding.overlayView.setLocation(0, tabBarHeight());
-		Session a = Session.active();
-		if (a != null) {
-			attachVk(a);
-		}
-		refreshTabBar();
-		rebuildGrid();
-		MidletThread.resumeApp();
-	}
-
-	/** Tùy chọn do màn hình cài đặt ghi (tiến trình khác): nạp lại tệp khi nó thay đổi. */
-	@SuppressWarnings("deprecation")
-	private boolean boolPref(String key, int defRes) {
-		return getSharedPreferences(getPackageName() + "_preferences", MODE_MULTI_PROCESS)
-				.getBoolean(key, getResources().getBoolean(defRes));
-	}
-
-	/** Rộng / cao của tab đầu tiên có màn hình game (0.75 khi chưa biết). */
-	private float aspectOf() {
-		for (Session t : tabs) {
-			try {
-				javax.microedition.lcdui.Displayable d = t.current;
-				if (d instanceof javax.microedition.lcdui.Canvas) {
-					int cw = d.getWidth(), ch = d.getHeight();
-					if (cw > 0 && ch > 0) {
-						return cw / (float) ch;
-					}
-				}
-				if (t.dc.virtualWidth > 0 && t.dc.virtualHeight > 0) {
-					return t.dc.virtualWidth / (float) t.dc.virtualHeight;
-				}
-			} catch (Exception ignored) {
-			}
-		}
-		return 0.75f;
-	}
-
-	private View.OnLayoutChangeListener gridLayoutL;
-
-	private void rebuildGrid() {
-		host().post(() -> {
-			if (!gridMode || panels.isEmpty()) {
-				return;
-			}
-			for (GridPanel p : new java.util.ArrayList<>(panels)) {
-				ViewGroup h = panelHost.get(p);
-				if (h == null) {
-					continue;
-				}
-				if (multiWin) {
-					p.setFill(true, aspectOf());
-					p.setFit(false);
-				} else {
-					p.setFill(boolPref("pref_fill_grid", R.bool.default_fill_grid), aspectOf());
-					p.setFit(floating);
-				}
-				p.rebuild(panelSessions.get(p), Session.active(), h.getWidth(), h.getHeight());
-			}
-		});
-	}
-
-	void focusGrid(Session s) {
-		Session prev = Session.active();
-		if (s == null || prev == s || !tabs.contains(s)) {
-			return;
-		}
-		if (prev != null) {
-			detachSession(prev);
-		}
-		Session.setActive(s);
-		if (s.microLoader != null) {
-			s.microLoader.applyDisplayConfiguration();
-		}
-		attachVk(s);
-		for (GridPanel p : panels) {
-			p.setActive(s);
-		}
-		Displayable d = s.current;
-		if (d != null) {
-			d.getDisplayableView().requestFocus();
-		}
-		refreshTabBar();
-	}
-
-	void exitGrid() {
-		if (!gridMode) {
-			return;
-		}
-		keypadCtl.hide();
-		gridMode = false;
-		Session.grid = false;
-		if (Session.syncKeys) {
-			// rời lưới: tắt đồng bộ để thao tác ở một tab không lan sang tab khác (vd. mua hàng)
-			Session.syncKeys = false;
-			Toast.makeText(this, "Đã tắt đồng bộ tab khi rời dạng lưới", Toast.LENGTH_SHORT).show();
-		}
-		Session act = Session.active();
-		for (GridPanel p : panels) {
-			p.detachAll();
-		}
-		host().removeAllViews();
-		panels.clear();
-		panelHost.clear();
-		panelSessions.clear();
-		bottomBar.setGridMode(false, false);
-		for (Session o : tabs) {
-			if (o != act) {
-				if (o.current != null) {
-					o.current.clearDisplayableView();
-				}
-				detachSession(o);
-			}
-		}
-		if (act != null) {
-			attachVk(act);
-			// view cũ còn nằm trong ô lưới: xóa đi để dựng cái mới (sửa lỗi màn hình trắng)
-			ViewHandler.postEvent(new SetCurrentEvent(act.current, act.current));
-			keypadCtl.showList();
-		}
-		refreshTabBar();
-		MidletThread.resumeApp();
 	}
 
 	public void lockNightMode() {
@@ -1486,403 +1290,6 @@ public class MicroActivity extends AppCompatActivity {
 		e.recycle();
 	}
 
-	private boolean bubbleAllowed() {
-		return !isFinishing() && !tabs.isEmpty()
-				&& PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pref_bubble_enabled", true)
-				&& FloatingController.canDraw(this);
-	}
-
-	private ViewGroup host() {
-		return floating ? FloatingController.get(this).host() : binding.displayableContainer;
-	}
-
-	private boolean multiWanted() {
-		return tabs.size() >= 2 && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pref_multi_float", true);
-	}
-
-	/** Mỗi game một cửa sổ nổi riêng (tối đa 3; game thừa gộp lưới vào cửa sổ cuối). */
-	private void enterMulti() {
-		if (multiWin || tabs.size() < 2) {
-			return;
-		}
-		multiWin = true;
-		FloatingController.setMulti(true);
-		preGrid = gridMode;
-		if (!gridMode) {
-			gridMode = true;
-			Session.grid = true;
-		}
-		buildMultiWindows();
-	}
-
-	private void buildMultiWindows() {
-		FloatingController main = FloatingController.get(this);
-		for (GridPanel p : panels) {
-			p.detachAll();
-		}
-		for (ViewGroup h : panelHost.values()) {
-			h.removeAllViews();
-		}
-		main.host().removeAllViews();
-		panels.clear();
-		panelHost.clear();
-		panelSessions.clear();
-		int n = tabs.size();
-		int cap = 3;
-		try {
-			cap = Math.max(2, Math.min(4, Integer.parseInt(
-					PreferenceManager.getDefaultSharedPreferences(this).getString("pref_multi_float_max", "3"))));
-		} catch (Exception ignored) {
-		}
-		int wins = Math.min(n, cap);
-		if (n > cap) {
-			android.widget.Toast.makeText(this, "Đã đủ " + cap + " cửa sổ nổi; " + (n - cap)
-					+ " tab còn lại chạy nền, mở từ bong bóng hoặc thanh tab", android.widget.Toast.LENGTH_LONG).show();
-		}
-		java.util.LinkedHashMap<Integer, FloatingController.Callbacks> extras = new java.util.LinkedHashMap<>();
-		for (int i = 0; i < wins; i++) {
-			java.util.List<Session> sub = java.util.Collections.singletonList(tabs.get(i));
-			FloatingController fc = i == 0 ? main : FloatingController.window(this, i);
-			ViewGroup h = fc.host();
-			GridPanel gp = new GridPanel(this, this::focusGrid);
-			h.removeAllViews();
-			h.addView(gp, new android.widget.FrameLayout.LayoutParams(
-					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-			panels.add(gp);
-			panelHost.put(gp, h);
-			panelSessions.put(gp, sub);
-			FloatingController.Callbacks cb = floatCallbacksFor(tabs.get(i));
-			if (i == 0) {
-				main.setCallbacks(cb);
-			} else {
-				extras.put(i, cb);
-			}
-			fc.setLabel(TaskCore.displayName(tabs.get(i)) + " · Tab " + slotOf(tabs.get(i)));
-		}
-		FloatingController.setExtras(extras);
-		rebuildGrid();
-	}
-
-	/** Khi tab thêm hoặc bớt lúc đang nhiều cửa sổ: dựng lại các cửa sổ. */
-	private void resyncMulti() {
-		if (multiWin) {
-			buildMultiWindows();
-		}
-	}
-
-	/** Rời nhiều cửa sổ về một cửa sổ/màn hình: trả trạng thái lưới như trước khi vào. */
-	private void leaveMultiState() {
-		FloatingController.setExtras(new java.util.HashMap<>());
-		Session act = Session.active();
-		if (preGrid) {
-			gridMode = false;
-			enterGrid();
-			return;
-		}
-		gridMode = false;
-		Session.grid = false;
-		for (Session o : tabs) {
-			if (o != act) {
-				if (o.current != null) {
-					o.current.clearDisplayableView();
-				}
-				detachSession(o);
-			}
-		}
-		if (act != null) {
-			attachVk(act);
-			ViewHandler.postEvent(new SetCurrentEvent(act.current, act.current));
-		}
-		refreshTabBar();
-	}
-
-	private FloatingController.Callbacks floatCallbacksFor(final Session s) {
-		final FloatingController.Callbacks base = floatCallbacks();
-		return (FloatingController.Callbacks) java.lang.reflect.Proxy.newProxyInstance(
-				FloatingController.Callbacks.class.getClassLoader(),
-				new Class<?>[]{FloatingController.Callbacks.class},
-				(proxy, m, args) -> {
-					if (tabs.contains(s) && Session.active() != s) {
-						focusGrid(s);
-					}
-					try {
-						return m.invoke(base, args);
-					} catch (java.lang.reflect.InvocationTargetException e) {
-						throw e.getCause();
-					}
-				});
-	}
-
-	void updateFloatLabel() {
-		if (multiWin) {
-			return;
-		}
-		if (floating) {
-			Session a = Session.active();
-			FloatingController.get(this).setLabel(
-					a == null ? "" : TaskCore.displayName(a) + " · Tab " + slotOf(a));
-		}
-	}
-
-	private FloatingController.Callbacks floatCallbacks() {
-		return new FloatingController.Callbacks() {
-				@Override
-				public void onCloseSession() {
-					Session cur = Session.active();
-					if (cur != null && !blockedByLock(cur)) {
-						userClose(cur);
-					}
-				}
-
-				@Override
-				public void onDock() {
-					Intent i = new Intent(getApplicationContext(), IsoSlots.activity(IsoSlots.current()));
-					i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-					startActivity(i);
-				}
-	
-				@Override
-				public boolean isSync() {
-					return Session.syncKeys;
-				}
-	
-				@Override
-				public boolean onToggleSync() {
-					if (Session.syncKeys) {
-						Session.syncKeys = false;
-						return false;
-					}
-					Session a = Session.active();
-					int n = 0;
-					for (Session t : tabs) {
-						if (t.sync) {
-							n++;
-						}
-					}
-					if (n < 2 && a != null) {
-						n = 0;
-						Session.autoGroup(tabs);
-						for (Session t : tabs) {
-							t.sync = t.syncGroup == a.syncGroup;
-							if (!t.sync) {
-								t.syncGroup = 0;
-							}
-							if (t.sync) {
-								n++;
-							}
-						}
-					}
-					Session.syncKeys = n >= 2;
-					return Session.syncKeys;
-				}
-	
-				@Override
-				public void onKeys(int[] codes, boolean down) {
-					sendKeys(codes, down);
-				}
-	
-				@Override
-				public void onStar() {
-					Session a = Session.active();
-					if (a != null && a.current instanceof Canvas) {
-						final Canvas c = (Canvas) a.current;
-						c.postKeyPressed(Canvas.KEY_STAR);
-						ViewHandler.postDelayed(() -> c.postKeyReleased(Canvas.KEY_STAR), 80);
-					}
-				}
-	
-				@Override
-				public void onHideLevel(int level) {
-					try {
-						android.app.ActivityManager am =
-								(android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
-						for (android.app.ActivityManager.AppTask t : am.getAppTasks()) {
-							t.setExcludeFromRecents(level >= 1);
-						}
-					} catch (Exception ignored) {
-					}
-				}
-	
-				@Override
-				public void onCycle(int delta) {
-					if (tabs.size() < 2) {
-						return;
-					}
-					int idx = tabs.indexOf(Session.active());
-					Session next = tabs.get((idx + delta + tabs.size()) % tabs.size());
-					if (gridMode) {
-						focusGrid(next);
-					} else {
-						activate(next);
-					}
-					updateFloatLabel();
-				}
-
-				@Override
-				public float aspect() {
-					return aspectOf();
-				}
-
-				@Override
-				public boolean fillFloat() {
-					return boolPref("pref_fill_float", R.bool.default_fill_float);
-				}
-
-				@Override
-				public void onSyncDialog() {
-					showSyncDialog();
-				}
-
-				@Override
-				public void onProxy() {
-					net.showProxyDialog();
-				}
-
-				@Override
-				public void onRestart() {
-					showRestartDialog();
-				}
-
-				@Override
-				public void onPickTab() {
-					quick.tasks();
-				}
-
-				@Override
-				public void onMinimize() {
-					startFloating(true);
-					if (floating) {
-						moveTaskToBack(true);
-					}
-				}
-			};
-	}
-
-	/** Bong bóng hiện khi game đang trên màn hình (chạm để chuyển game vào cửa sổ nổi). */
-	private void showInAppBubble() {
-		if (binding == null || floating || tabs.isEmpty() || isFinishing()) {
-			return;
-		}
-		power.applyPrefs();
-		android.content.SharedPreferences bp = PreferenceManager.getDefaultSharedPreferences(this);
-		if (!bp.getBoolean("pref_bubble_enabled", true) || bp.getBoolean("pref_bubble_only_hang", false)) {
-			return;
-		}
-		if (!FloatingController.canDraw(this)) {
-			if (!bubblePermissionHinted) {
-				bubblePermissionHinted = true;
-				Toast.makeText(this, "Cấp quyền \"Hiển thị trên ứng dụng khác\" để hiện bong bóng khi vào game",
-						Toast.LENGTH_LONG).show();
-			}
-			return;
-		}
-		FloatingController fc = FloatingController.get(this);
-		if (!fc.isShowing()) {
-			fc.showInApp(floatCallbacks());
-		}
-	}
-
-	private boolean bubblePermissionHinted;
-
-	/** Activity rời màn hình: game vẫn chạy trong bong bóng. */
-	private void startFloating(boolean force) {
-		boolean ok = force ? !isFinishing() && !tabs.isEmpty() && FloatingController.canDraw(this)
-				: bubbleAllowed();
-		if (floating || !ok || binding == null) {
-			return;
-		}
-		floating = true;
-		try {
-			Intent svc = new Intent(this, IsoSlots.service(IsoSlots.current()));
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-				startForegroundService(svc);
-			} else {
-				startService(svc);
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-		FloatingController fc = FloatingController.get(this);
-		android.view.View content = binding.displayableContainer.getChildCount() > 0
-				? binding.displayableContainer.getChildAt(0) : null;
-		binding.displayableContainer.removeAllViews();
-		if (content != null) {
-			fc.host().removeAllViews();
-			fc.host().addView(content, new android.widget.FrameLayout.LayoutParams(
-					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-		}
-		fc.show(floatCallbacks());
-		if (gridMode && !multiWin && !panels.isEmpty()) {
-			// đang ở dạng lưới: giữ nguyên lưới trong một cửa sổ nổi, không tách mỗi game một cửa sổ
-			moveGridHost(fc.host());
-			rebuildGrid();
-			MidletThread.resumeApp();
-		} else if (multiWanted()) {
-			enterMulti();
-			MidletThread.resumeApp();
-		}
-		updateFloatLabel();
-	}
-
-	/** Quay lại màn hình: đặt lại view game và ẩn bong bóng. */
-	private boolean stopFloating() {
-		if (!floating) {
-			return false;
-		}
-		FloatingController fc = FloatingController.get(this);
-		boolean wasMulti = multiWin;
-		if (wasMulti) {
-			for (GridPanel p : panels) {
-				p.detachAll();
-			}
-			for (ViewGroup h : panelHost.values()) {
-				h.removeAllViews();
-			}
-			panels.clear();
-			panelHost.clear();
-			panelSessions.clear();
-			multiWin = false;
-			FloatingController.setMulti(false);
-		}
-		android.view.View content = fc.host().getChildCount() > 0 ? fc.host().getChildAt(0) : null;
-		fc.host().removeAllViews();
-		fc.hide();
-		floating = false;
-		binding.displayableContainer.removeAllViews();
-		if (wasMulti) {
-			content = null;
-			leaveMultiState();
-		}
-		if (content != null) {
-			binding.displayableContainer.addView(content, new android.widget.FrameLayout.LayoutParams(
-					ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-		}
-		if (gridMode) {
-			if (!wasMulti) {
-				moveGridHost(binding.displayableContainer);
-			}
-			rebuildGrid();
-		}
-		return true;
-	}
-
-	/** Lưới được chuyển giữa màn hình và cửa sổ nổi: ô lưới và bộ nghe đổi cỡ phải theo khung mới. */
-	private void moveGridHost(ViewGroup to) {
-		ViewGroup from = panels.isEmpty() ? null : panelHost.get(panels.get(0));
-		if (from == to) {
-			return;
-		}
-		if (gridLayoutL != null) {
-			if (from != null) {
-				from.removeOnLayoutChangeListener(gridLayoutL);
-			}
-			to.addOnLayoutChangeListener(gridLayoutL);
-		}
-		for (GridPanel p : panels) {
-			panelHost.put(p, to);
-		}
-	}
-
 	@Override
 	protected void onUserLeaveHint() {
 		super.onUserLeaveHint();
@@ -1901,17 +1308,17 @@ public class MicroActivity extends AppCompatActivity {
 	protected void onStop() {
 		Breadcrumbs.note(this, "MicroActivity onStop tabs=" + tabs.size() + " floating=" + floating);
 		super.onStop();
-		startFloating(false);
+		grid.startFloating(false);
 	}
 
 	@Override
 	public void onResume() {
 		super.onResume();
-		boolean wasFloating = stopFloating();
+		boolean wasFloating = grid.stopFloating();
 		if (wasFloating && !gridMode) {
 			relayoutPending = true; // done once the window has focus and the system bars settled
 		}
-		showInAppBubble();
+		grid.showInAppBubble();
 		if (power.mode() == 3) {
 			power.apply(0);
 			if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean(PREF_KEEP_SCREEN, false)) {
@@ -1951,7 +1358,7 @@ public class MicroActivity extends AppCompatActivity {
 		Che779Backup.saveAsync(this);
 		power.cancelSleepTimer();
 		hideSoftInput();
-		if (!floating && !bubbleAllowed()) {
+		if (!floating && !grid.bubbleAllowed()) {
 			MidletThread.pauseApp();
 		}
 		super.onPause();
@@ -2058,7 +1465,7 @@ public class MicroActivity extends AppCompatActivity {
 		return toolBarHeight;
 	}
 
-	private void hideSystemUI() {
+	void hideSystemUI() {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
 			int flags = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
 			if (!statusBarEnabled) {
@@ -2095,12 +1502,12 @@ public class MicroActivity extends AppCompatActivity {
 					prev.clearDisplayableView();
 				}
 				boolean relayout = false;
-				for (GridPanel p : panels) {
+				for (GridPanel p : grid.panels) {
 					p.show(fs);
-					relayout |= p.needsRelayout(aspectOf());
+					relayout |= p.needsRelayout(grid.aspectOf());
 				}
 				if (relayout) {
-					rebuildGrid();
+					grid.rebuildGrid();
 				}
 			});
 		} else if (s == Session.active()) {
@@ -2555,7 +1962,7 @@ public class MicroActivity extends AppCompatActivity {
 			}
 			return;
 		}
-		startFloating(true);
+		grid.startFloating(true);
 		if (floating) {
 			moveTaskToBack(true);
 		}
@@ -2683,7 +2090,7 @@ public class MicroActivity extends AppCompatActivity {
 			if (next instanceof Alert) {
 				return;
 			}
-			host().removeAllViews();
+			grid.host().removeAllViews();
 			ActionBar actionBar = Objects.requireNonNull(getSupportActionBar());
 			LinearLayout.LayoutParams layoutParams = (LinearLayout.LayoutParams) binding.toolbar.getLayoutParams();
 			int toolbarHeight = 0;
@@ -2714,7 +2121,7 @@ public class MicroActivity extends AppCompatActivity {
 				if (dv.getParent() instanceof ViewGroup) {
 					((ViewGroup) dv.getParent()).removeView(dv);
 				}
-				host().addView(dv);
+				grid.host().addView(dv);
 			}
 		}
 	}
