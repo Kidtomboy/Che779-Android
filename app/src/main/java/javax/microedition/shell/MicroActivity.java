@@ -100,9 +100,9 @@ public class MicroActivity extends AppCompatActivity {
 	private boolean statusBarEnabled;
 	private InputMethodManager inputMethodManager;
 	/** Các tab theo thứ tự tạo (số tab hiện trên thanh). */
-	private final java.util.ArrayList<Session> tabs = new java.util.ArrayList<>();
+	final java.util.ArrayList<Session> tabs = new java.util.ArrayList<>();
 	private TabBar tabBar;
-	private boolean gridMode;
+	boolean gridMode;
 	private final java.util.ArrayList<GridPanel> panels = new java.util.ArrayList<>();
 	private final java.util.HashMap<GridPanel, ViewGroup> panelHost = new java.util.HashMap<>();
 	private final java.util.HashMap<GridPanel, java.util.List<Session>> panelSessions = new java.util.HashMap<>();
@@ -110,7 +110,7 @@ public class MicroActivity extends AppCompatActivity {
 	private boolean preGrid;
 	private BottomBar bottomBar;
 	private boolean gridVkOn = false;
-	private boolean floating;
+	boolean floating;
 	private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 	private MemoryGuard memoryGuard;
 
@@ -221,12 +221,12 @@ public class MicroActivity extends AppCompatActivity {
 
 			@Override
 			public void onTasks() {
-				showTasksDialog();
+				quick.tasks();
 			}
 
 			@Override
 			public void onMenu() {
-				showQuickPanel();
+				quick.quickPanel();
 			}
 
 			@Override
@@ -504,7 +504,7 @@ public class MicroActivity extends AppCompatActivity {
 		}, 5000);
 	}
 
-	private void toggleLock() {
+	void toggleLock() {
 		Session a = Session.active();
 		if (a == null) {
 			return;
@@ -582,7 +582,7 @@ public class MicroActivity extends AppCompatActivity {
 		Toast.makeText(this, "Đã khởi động lại xong", Toast.LENGTH_SHORT).show();
 	}
 
-	private int slotOf(Session s) {
+	int slotOf(Session s) {
 		return s.slot > 0 ? s.slot : tabs.indexOf(s) + 1;
 	}
 
@@ -773,7 +773,8 @@ public class MicroActivity extends AppCompatActivity {
 	// ------------------------------------------------------------ chế độ pin và tự ngủ (lớp PowerController)
 
 	static final String[] POWER_NAMES = {"Bình thường", "Tiết kiệm pin", "Siêu tiết kiệm", "Headless (chạy ngầm, không vẽ)"};
-	private final PowerController power = new PowerController(this);
+	final PowerController power = new PowerController(this);
+	private final PanelController quick = new PanelController(this);
 	private boolean relayoutPending;
 
 	public int powerMode() {
@@ -806,7 +807,7 @@ public class MicroActivity extends AppCompatActivity {
 		}
 	}
 
-	private void activate(Session next) {
+	void activate(Session next) {
 		Session prev = Session.active();
 		if (next == null || prev == next || !tabs.contains(next)) {
 			return;
@@ -845,7 +846,7 @@ public class MicroActivity extends AppCompatActivity {
 		}
 	}
 
-	private void cloneFirstTab() {
+	void cloneFirstTab() {
 		if (tabs.isEmpty()) {
 			return;
 		}
@@ -931,13 +932,13 @@ public class MicroActivity extends AppCompatActivity {
 				.show();
 	}
 
-	private android.content.Context dctx() {
+	android.content.Context dctx() {
 		return floating ? new androidx.appcompat.view.ContextThemeWrapper(getApplicationContext(),
 				androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog_Alert) : this;
 	}
 
 	/** Hiện hộp thoại; đè lên ứng dụng khác (cửa sổ lớp phủ) khi game chạy trong cửa sổ nổi. */
-	private void showDlg(AlertDialog.Builder b) {
+	void showDlg(AlertDialog.Builder b) {
 		try {
 			AlertDialog d = b.create();
 			if (floating && d.getWindow() != null) {
@@ -949,7 +950,7 @@ public class MicroActivity extends AppCompatActivity {
 		}
 	}
 
-	private void showRestartDialog() {
+	void showRestartDialog() {
 		if (DialogGate.busy()) {
 			return; // đang có hộp thoại: bỏ qua lần bấm dồn
 		}
@@ -1157,7 +1158,7 @@ public class MicroActivity extends AppCompatActivity {
 
 	// ------------------------------------------------------------ cầu nối cho các lớp điều khiển tách riêng
 
-	private final NetController net = new NetController(this);
+	final NetController net = new NetController(this);
 
 	boolean isGridMode() {
 		return gridMode;
@@ -1225,7 +1226,7 @@ public class MicroActivity extends AppCompatActivity {
 		binding.overlayView.setVisibility(true);
 	}
 
-	private void promptGrid() {
+	void promptGrid() {
 		if (tabs.isEmpty()) {
 			return;
 		}
@@ -1354,7 +1355,7 @@ public class MicroActivity extends AppCompatActivity {
 		});
 	}
 
-	private void focusGrid(Session s) {
+	void focusGrid(Session s) {
 		Session prev = Session.active();
 		if (s == null || prev == s || !tabs.contains(s)) {
 			return;
@@ -1377,7 +1378,7 @@ public class MicroActivity extends AppCompatActivity {
 		refreshTabBar();
 	}
 
-	private void exitGrid() {
+	void exitGrid() {
 		if (!gridMode) {
 			return;
 		}
@@ -1612,7 +1613,7 @@ public class MicroActivity extends AppCompatActivity {
 				});
 	}
 
-	private void updateFloatLabel() {
+	void updateFloatLabel() {
 		if (multiWin) {
 			return;
 		}
@@ -1744,7 +1745,7 @@ public class MicroActivity extends AppCompatActivity {
 
 				@Override
 				public void onPickTab() {
-					showTasksDialog();
+					quick.tasks();
 				}
 
 				@Override
@@ -2122,7 +2123,7 @@ public class MicroActivity extends AppCompatActivity {
 
 	// ------------------------------------------------------------ sync keys list
 
-	private void showSyncDialog() {
+	void showSyncDialog() {
 		new SyncKeysDialog(this).show();
 	}
 
@@ -2138,7 +2139,7 @@ public class MicroActivity extends AppCompatActivity {
 
 	// ------------------------------------------------------------ bàn phím ảo của Che779 (lớp KeypadController)
 
-	private final KeypadController keypadCtl = new KeypadController(this);
+	final KeypadController keypadCtl = new KeypadController(this);
 
 	/** Khung dọc chứa thanh tab, game, bàn phím và thanh dưới; null khi activity chưa dựng xong. */
 	ViewGroup displayColumn() {
@@ -2166,7 +2167,7 @@ public class MicroActivity extends AppCompatActivity {
 	private final MacroManager macro = new MacroManager(this);
 
 	/** Menu Macro: lần đầu có cảnh báo cho game online, các lần sau vào thẳng. */
-	private void showMacroDialog() {
+	void showMacroDialog() {
 		if (!macro.warned()) {
 			showDlg(new DialogGate.Builder(dctx())
 					.setTitle("Cảnh báo về macro")
@@ -2214,7 +2215,7 @@ public class MicroActivity extends AppCompatActivity {
 
 				@Override
 				public void speed() {
-					showSpeedDialog();
+					quick.speedDialog();
 				}
 			});
 		}
@@ -2544,7 +2545,7 @@ public class MicroActivity extends AppCompatActivity {
 	}
 
 	/** Chuyển game sang cửa sổ nổi; chưa có quyền hiển thị trên ứng dụng khác thì mở màn cấp quyền. */
-	private void goFloating() {
+	void goFloating() {
 		if (!FloatingController.canDraw(this)) {
 			Toast.makeText(this, "Hãy cấp quyền \"Hiển thị trên ứng dụng khác\" rồi bấm lại nút bong bóng",
 					Toast.LENGTH_LONG).show();
@@ -2560,240 +2561,17 @@ public class MicroActivity extends AppCompatActivity {
 		}
 	}
 
-	/** Bảng nhanh: phiên, công cụ nhanh, khoá tab, cửa sổ nổi, rời game. */
-	private void showQuickPanel() {
-		if (DialogGate.busy()) {
-			return;
-		}
-		final android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
-		new QuickPanel(dctx(), new QuickPanel.Host() {
-			@Override
-			public java.util.List<Session> sessions() {
-				return new java.util.ArrayList<>(tabs);
-			}
-
-			@Override
-			public Session active() {
-				return Session.active();
-			}
-
-			@Override
-			public void select(Session s) {
-				if (gridMode) {
-					focusGrid(s);
-				} else {
-					activate(s);
-				}
-				updateFloatLabel();
-			}
-
-			@Override
-			public void openSessionsPage() {
-				RunningTasks.goHome(MicroActivity.this);
-			}
-
-			@Override
-			public String speedText() {
-				return sp.getInt("game_speed_pct", 100) + "%";
-			}
-
-			@Override
-			public String powerText() {
-				int pm = power.mode();
-				return pm >= 0 && pm < POWER_NAMES.length ? POWER_NAMES[pm].split(" \\(")[0] : "";
-			}
-
-			@Override
-			public String syncText() {
-				return Session.syncKeys ? "Bật" : "Tắt";
-			}
-
-			@Override
-			public boolean keypadOpen(int type) {
-				return keypadCtl.isOpen(type);
-			}
-
-			@Override
-			public boolean gridMode() {
-				return gridMode;
-			}
-
-			@Override
-			public boolean soundOn() {
-				return !javax.microedition.media.GameAudio.muted();
-			}
-
-			@Override
-			public void toggleSound() {
-				javax.microedition.media.GameAudio.setMuted(!javax.microedition.media.GameAudio.muted());
-			}
-
-			@Override
-			public boolean online() {
-				Session a = Session.active();
-				return a != null && a.isOnline();
-			}
-
-			@Override
-			public void speed() {
-				showSpeedDialog();
-			}
-
-			@Override
-			public void screenshot() {
-				options.takeScreenshot();
-			}
-
-			@Override
-			public void power() {
-				power.showDialog();
-			}
-
-			@Override
-			public void fps() {
-				options.showLimitFpsDialog();
-			}
-
-			@Override
-			public void keypad(int type) {
-				keypadCtl.open(type);
-			}
-
-			@Override
-			public void sync() {
-				showSyncDialog();
-			}
-
-			@Override
-			public void macro() {
-				showMacroDialog();
-			}
-
-			@Override
-			public void memory() {
-				MemoryEditorDialog.show(MicroActivity.this);
-			}
-
-			@Override
-			public void proxy() {
-				net.showProxyDialog();
-			}
-
-			@Override
-			public void toggleGrid() {
-				if (gridMode) {
-					exitGrid();
-				} else {
-					promptGrid();
-				}
-			}
-
-			@Override
-			public void newTab() {
-				cloneFirstTab();
-			}
-
-			@Override
-			public void restart() {
-				showRestartDialog();
-			}
-
-			@Override
-			public void more() {
-				openOptionsMenu();
-			}
-
-			@Override
-			public void floatWindow() {
-				goFloating();
-			}
-
-			@Override
-			public void toggleLock() {
-				MicroActivity.this.toggleLock();
-			}
-
-			@Override
-			public void leave() {
-				showExitConfirmation();
-			}
-		}, floating).show();
-	}
-
-	private void showTasksDialog() {
-		if (DialogGate.busy()) {
-			return;
-		}
-		final java.util.List<Session> list = new java.util.ArrayList<>(tabs);
-		if (list.isEmpty()) {
-			return;
-		}
-		Session act = Session.active();
-		String[] names = new String[list.size()];
-		for (int i = 0; i < names.length; i++) {
-			Session t = list.get(i);
-			String n = t.appName == null ? "" : t.appName;
-			if (t.label != null && !t.label.isEmpty()) {
-				n = t.label + " · " + n;
-			}
-			names[i] = (t == act ? "● " : "○ ") + "Tab " + slotOf(t) + " — " + n + "  ·  "
-					+ RunningTasks.formatElapsed(Math.max(0, android.os.SystemClock.elapsedRealtime() - t.startedAt))
-					+ (t.isLocked() ? "  🔒" : "");
-		}
-		showDlg(new DialogGate.Builder(dctx())
-				.setTitle(getString(R.string.action_tasks) + " (" + names.length + ")")
-				.setItems(names, (d, which) -> {
-					if (gridMode) {
-						focusGrid(list.get(which));
-					} else {
-						activate(list.get(which));
-					}
-					updateFloatLabel();
-				})
-				.setNeutralButton("Đóng tab đang chọn", (d, w) -> {
-					Session cur = Session.active();
-					userClose(Session.active());
-				})
-				.setNegativeButton("Đóng tất cả", (d, w) -> {
-					com.che779.core.CommandBus.BulkResult br = TaskCore.BUS.closeAll();
-					if (br.skippedLocked > 0) {
-						Toast.makeText(MicroActivity.this, "Giữ lại " + br.skippedLocked + " tab đang khóa", Toast.LENGTH_SHORT).show();
-					}
-				}));
-	}
-
-	private void showSpeedDialog() {
-		if (DialogGate.busy()) {
-			return;
-		}
-		final android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
-		Session a = Session.active();
-		if (a != null && !SpeedSupport.supported(a.appPath)) {
-			new DialogGate.Builder(dctx())
-					.setTitle("Game này chưa hỗ trợ đổi tốc độ")
-					.setMessage("Game được cài từ bản cũ nên mã chưa nối vào đồng hồ ảo, đổi tốc độ sẽ không có tác dụng. "
-							+ "Vào Thư viện, nhấn giữ game, chọn \"Cài lại\" (dữ liệu game được giữ) rồi thử lại.")
-					.setPositiveButton(android.R.string.ok, null)
-					.show();
-			return;
-		}
-		new SpeedSheet(dctx()).show(sp.getInt("game_speed_pct", 100), a != null && a.isOnline(), floating, pct -> {
-			MidletClock.setSpeedPercent(pct);
-			sp.edit().putInt("game_speed_pct", pct).apply();
-		});
-	}
-
 	@Override
 	public boolean onOptionsItemSelected(@NonNull MenuItem item) {
 		int id = item.getItemId();
 		if (id == R.id.action_memory) {
 			MemoryEditorDialog.show(this);
 		} else if (id == R.id.action_speed) {
-			showSpeedDialog();
+			quick.speedDialog();
 		} else if (id == R.id.action_home) {
 			RunningTasks.goHome(this);
 		} else if (id == R.id.action_tasks) {
-			showTasksDialog();
+			quick.tasks();
 		} else if (id == R.id.action_exit_midlet) {
 			showExitConfirmation();
 		} else if (id == R.id.action_lock_tab) {
@@ -2840,7 +2618,7 @@ public class MicroActivity extends AppCompatActivity {
 
 	// ------------------------------------------------------------ tuỳ chọn game (lớp GameOptions)
 
-	private final GameOptions options = new GameOptions(this);
+	final GameOptions options = new GameOptions(this);
 
 	MicroLoader loaderOf() {
 		return loader();
