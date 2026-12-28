@@ -225,9 +225,10 @@ public class AppsListFragment extends Fragment {
 		binding.segAll.setOnClickListener(v -> setSessionFilter(SEG_ALL));
 		binding.segOnline.setOnClickListener(v -> setSessionFilter(SEG_ONLINE));
 		binding.segOffline.setOnClickListener(v -> setSessionFilter(SEG_OFFLINE));
+		tools = new ToolsPage(this, binding.toolsBox, toolsHost);
 		morePage = new MorePage(requireActivity(), preferences, binding.moreBox,
 				() -> new AboutDialogFragment().show(getChildFragmentManager(), "about"));
-		buildTools();
+		tools.build();
 		lastSig = null;
 		showPage(page);
 		updateSortChip();
@@ -239,6 +240,33 @@ public class AppsListFragment extends Fragment {
 	private static final int PAGE_TOOLS = 2;
 	private static final int PAGE_MORE = 3;
 	private MorePage morePage;
+	private final ToolsPage.Host toolsHost = new ToolsPage.Host() {
+		@Override
+		public void pickZip() {
+			zipLauncher.launch(new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+		}
+
+		@Override
+		public void backupOut() {
+			AppsListFragment.this.backupOut.launch("che779-du-lieu.zip");
+		}
+
+		@Override
+		public void backupIn() {
+			AppsListFragment.this.backupIn.launch(new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+		}
+
+		@Override
+		public void showAdd() {
+			showAddSheet();
+		}
+
+		@Override
+		public void showSessions() {
+			showPage(PAGE_SESSIONS);
+		}
+	};
+	private ToolsPage tools;
 	private int sessionFilter = SEG_ALL;
 	private static final int SEG_ALL = 0;
 	private static final int SEG_ONLINE = 1;
@@ -246,7 +274,7 @@ public class AppsListFragment extends Fragment {
 	private int page = PAGE_LIBRARY;
 	private String lastSig;
 
-		private void showPage(int p) {
+	private void showPage(int p) {
 		page = p;
 		if (binding == null) {
 			return;
@@ -264,97 +292,12 @@ public class AppsListFragment extends Fragment {
 		}
 	}
 
-		private void styleNav(TextView v, boolean on) {
+	private void styleNav(TextView v, boolean on) {
 		v.setBackgroundResource(on ? R.drawable.tk_dock_on : android.R.color.transparent);
 		int col = getResources().getColor(on ? R.color.tk_accent : R.color.tk_dim);
 		v.setTextColor(col);
 		androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(v,
 				android.content.res.ColorStateList.valueOf(col));
-	}
-
-		private void buildTools() {
-		final Context ctx = requireContext();
-		final FragmentActivity activity = requireActivity();
-		binding.toolsBox.removeAllViews();
-		View proxy = SessionRows.toolCard(ctx, R.drawable.tki_share, "Proxy",
-				"Quản lý proxy, lọc HTTP, SOCKS4, SOCKS5, mỗi tab một đường mạng", null, 0,
-				() -> startActivity(new Intent(activity, javax.microedition.shell.ProxyManagerActivity.class)));
-		View profiles = SessionRows.toolCard(ctx, R.drawable.tki_save, "Hồ sơ cấu hình",
-				"Cấu hình đã lưu, dùng lại cho game khác", null, 0,
-				() -> startActivity(new Intent(activity, ProfilesActivity.class)));
-		View zip = SessionRows.toolCard(ctx, R.drawable.tki_download, "Nhập từ ZIP",
-				"Thêm nhiều game một lần từ file ZIP", null, 0,
-				() -> zipLauncher.launch(new String[]{"application/zip", "application/x-zip-compressed",
-						"application/octet-stream"}));
-		View guide = SessionRows.toolCard(ctx, R.drawable.tki_info, "Hướng dẫn",
-				"Cách dùng nhiều tab, phím và cửa sổ nổi", null, 0,
-				() -> startActivity(new Intent(activity, ru.playsoftware.j2meloader.GuideActivity.class)));
-		binding.toolsBox.addView(SessionRows.pair(ctx, proxy, profiles));
-		binding.toolsBox.addView(SessionRows.pair(ctx, zip, guide));
-		View macro = SessionRows.toolCard(ctx, R.drawable.tki_info, "Macro",
-				"Ghi và phát lại phím, cảm ứng", "game online: cảnh báo", R.color.tk_sand,
-				() -> startActivity(new Intent(activity, javax.microedition.shell.MacroLibraryActivity.class)));
-		View speed = SessionRows.toolCard(ctx, R.drawable.tki_info, "Tốc độ giả lập",
-				"Nhanh hoặc chậm hơn cho game", "offline", R.color.tk_sky,
-				() -> toolHint("Tốc độ giả lập", "Mở trong game: thanh công cụ nổi, nút Tốc độ. Chỉ có tác dụng với game đã cài bằng bản có hỗ trợ; game cũ cần Cài lại."));
-		View mem = SessionRows.toolCard(ctx, R.drawable.tki_info, "Sửa bộ nhớ",
-				"Tìm và đổi giá trị đang chạy", "chỉ offline", R.color.tk_rose,
-				() -> toolHint("Sửa bộ nhớ", "Mở trong game: thanh công cụ nổi, nút Bộ nhớ. Nhập giá trị, quay lại game cho nó đổi, rồi lọc tiếp bằng giá trị mới. Không dùng cho game online."));
-		View keys = SessionRows.toolCard(ctx, R.drawable.tki_info, "Đồng bộ phím",
-				"Dùng chung bố trí phím giữa các tab", null, 0,
-				() -> toolHint("Đồng bộ phím", "Mở trong game: Menu, Đồng bộ phím, chọn các tab muốn dùng chung bố trí phím."));
-		View backup = SessionRows.toolCard(ctx, R.drawable.tki_save, "Sao lưu dữ liệu",
-				"Xuất hoặc nhập dữ liệu lưu của cả thư viện", "tự động", R.color.tk_accent,
-				this::showBackupChoice);
-		binding.toolsBox.addView(SessionRows.pair(ctx, backup, macro));
-		binding.toolsBox.addView(SessionRows.pair(ctx, speed, mem));
-		binding.toolsBox.addView(SessionRows.pair(ctx, keys, null));
-		binding.toolsBox.addView(SessionRows.sectionLabel(ctx, "NHẬT KÝ"));
-		LinearLayout g = SessionRows.group(ctx);
-		SessionRows.settingRow(ctx, g, R.drawable.tki_download, "Lưu nhật ký lỗi", "Ghi nhật ký ra file để gửi khi báo lỗi",
-				null, () -> {
-					try {
-						LogUtils.writeLog();
-						Toast.makeText(activity, R.string.log_saved, Toast.LENGTH_SHORT).show();
-					} catch (IOException e) {
-						Toast.makeText(activity, R.string.error, Toast.LENGTH_SHORT).show();
-					}
-				});
-		SessionRows.settingRow(ctx, g, R.drawable.tki_info, "Giới thiệu", "Phiên bản và thông tin ứng dụng", null,
-				() -> new AboutDialogFragment().show(getChildFragmentManager(), "about"));
-		binding.toolsBox.addView(g);
-		binding.toolsBox.addView(SessionRows.sectionLabel(ctx, "KHI CÓ SỰ CỐ"));
-		LinearLayout h = SessionRows.group(ctx);
-		SessionRows.settingRow(ctx, h, R.drawable.tki_info, "Game thoát ngoài ý muốn",
-				"Mở lại game từ Thư viện, hoặc lưu nhật ký để gửi khi báo lỗi", "Nhật ký", () -> {
-					try {
-						LogUtils.writeLog();
-						Toast.makeText(activity, R.string.log_saved, Toast.LENGTH_SHORT).show();
-					} catch (IOException e) {
-						Toast.makeText(activity, R.string.error, Toast.LENGTH_SHORT).show();
-					}
-				});
-		SessionRows.settingRow(ctx, h, R.drawable.tki_info, "Game không phản hồi",
-				"Trong game: Menu, Tab, Khởi động lại tab. Hoặc đóng phiên ở trang Phiên", "Phiên",
-				() -> showPage(PAGE_SESSIONS));
-		SessionRows.settingRow(ctx, h, R.drawable.tki_share, "Mất kết nối mạng",
-				"Kiểm tra mạng, hoặc đổi sang proxy khác", "Proxy", () -> startActivity(
-						new Intent(activity, javax.microedition.shell.ProxyManagerActivity.class)));
-		SessionRows.settingRow(ctx, h, R.drawable.tki_info, "Bộ nhớ còn thấp",
-				"Đóng bớt phiên không dùng để hệ thống không tắt game", "Phiên",
-				() -> showPage(PAGE_SESSIONS));
-		SessionRows.settingRow(ctx, h, R.drawable.tki_download, "Không đọc được game",
-				"Chọn lại file .jar hoặc .jad, hoặc nhập từ ZIP", "Chọn file", this::showAddSheet);
-		binding.toolsBox.addView(h);
-	}
-
-	private void showBackupChoice() {
-		new AlertDialog.Builder(requireActivity()).setTitle("Sao lưu cả thư viện")
-				.setMessage("Dữ liệu lưu của mọi game được tự chụp khi đóng tab. Bạn cũng có thể xuất ra một tệp zip, hoặc nhập lại từ tệp đó. Nên đóng hết phiên trước khi nhập.")
-				.setPositiveButton("Xuất ra tệp", (d, w) -> backupOut.launch("che779-du-lieu.zip"))
-				.setNegativeButton("Nhập từ tệp", (d, w) -> backupIn.launch(new String[]{"application/zip",
-						"application/x-zip-compressed", "application/octet-stream"}))
-				.setNeutralButton("Đóng", null).show();
 	}
 
 	/** Dòng đo RAM và CPU của các tiến trình game kèm cảnh báo thiếu bộ nhớ, chỉ hiện khi có phiên đang chạy. */
@@ -389,11 +332,6 @@ public class AppsListFragment extends Fragment {
 		m.setText(sb);
 		m.setTextColor(ctx.getResources().getColor(warn ? R.color.tk_rose : R.color.tk_dim));
 		m.setVisibility(View.VISIBLE);
-	}
-
-	private void toolHint(String title, String msg) {
-		new AlertDialog.Builder(requireActivity()).setTitle(title).setMessage(msg)
-				.setPositiveButton(android.R.string.ok, null).show();
 	}
 
 	private void setSessionFilter(int f) {
