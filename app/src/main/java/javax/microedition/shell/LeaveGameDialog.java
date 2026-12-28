@@ -4,7 +4,10 @@
  */
 package javax.microedition.shell;
 
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
+
+import androidx.appcompat.app.AlertDialog;
 
 final class LeaveGameDialog {
 	private final MicroActivity a;

@@ -1948,6 +1948,10 @@ public class MicroActivity extends AppCompatActivity {
 		return name();
 	}
 
+	void postSetCurrent(Displayable cur, Displayable next) {
+		ViewHandler.postEvent(new SetCurrentEvent(cur, next));
+	}
+
 	private class SetCurrentEvent extends SimpleEvent {
 		private final Displayable current;
 		private final Displayable next;

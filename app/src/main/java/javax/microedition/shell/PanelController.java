@@ -57,7 +57,7 @@ final class PanelController {
 			@Override
 			public String powerText() {
 				int pm = a.power.mode();
-				return pm >= 0 && pm < POWER_NAMES.length ? POWER_NAMES[pm].split(" \\(")[0] : "";
+				return pm >= 0 && pm < MicroActivity.POWER_NAMES.length ? MicroActivity.POWER_NAMES[pm].split(" \\(")[0] : "";
 			}
 
 			@Override

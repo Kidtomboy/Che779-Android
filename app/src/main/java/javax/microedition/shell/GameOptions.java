@@ -175,7 +175,7 @@ final class GameOptions {
 				.setTitle(R.string.PREF_LIMIT_FPS)
 				.setView(linearLayout)
 				.setPositiveButton(android.R.string.ok, (d, w) -> {
-					Editable text = editText.a.getText();
+					Editable text = editText.getText();
 					int fps = 0;
 					try {
 						fps = TextUtils.isEmpty(text) ? 0 : Integer.parseInt(text.toString().trim());

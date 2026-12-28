@@ -1,13 +1,23 @@
 package javax.microedition.shell;
 
 import android.content.Intent;
+import android.os.Build;
 import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
+
+import java.util.Objects;
+
+import javax.microedition.lcdui.Canvas;
+import javax.microedition.lcdui.Displayable;
+
+import javax.microedition.lcdui.ViewHandler;
 
 import ru.playsoftware.j2meloader.R;
 
@@ -110,7 +120,7 @@ final class GridController {
 	/** Tùy chọn do màn hình cài đặt ghi (tiến trình khác): nạp lại tệp khi nó thay đổi. */
 	@SuppressWarnings("deprecation")
 	boolean boolPref(String key, int defRes) {
-		return a.getSharedPreferences(a.getPackageName() + "_preferences", MODE_MULTI_PROCESS)
+		return a.getSharedPreferences(a.getPackageName() + "_preferences", android.content.Context.MODE_MULTI_PROCESS)
 				.getBoolean(key, a.getResources().getBoolean(defRes));
 	}
 
@@ -213,7 +223,7 @@ final class GridController {
 		if (act != null) {
 			a.attachVk(act);
 			// view cũ còn nằm trong ô lưới: xóa đi để dựng cái mới (sửa lỗi màn hình trắng)
-			ViewHandler.postEvent(new SetCurrentEvent(act.current, act.current));
+			a.postSetCurrent(act.current, act.current);
 			a.keypadCtl.showList();
 		}
 		a.refreshTabBar();
@@ -325,7 +335,7 @@ final class GridController {
 		}
 		if (act != null) {
 			a.attachVk(act);
-			ViewHandler.postEvent(new SetCurrentEvent(act.current, act.current));
+			a.postSetCurrent(act.current, act.current);
 		}
 		a.refreshTabBar();
 	}
