@@ -63,11 +63,11 @@ final class ToolsPage {
 				"Ghi và phát lại phím, cảm ứng", "game online: cảnh báo", R.color.tk_sand,
 				() -> activity.startActivity(new Intent(activity, javax.microedition.shell.MacroLibraryActivity.class)));
 		View speed = SessionRows.toolCard(ctx, R.drawable.tki_info, "Tốc độ giả lập",
-				"Nhanh hoặc chậm hơn cho game", "offline", R.color.tk_sky,
+				"Nhanh hoặc chậm hơn cho game", "online: có cảnh báo", R.color.tk_sky,
 				() -> toolHint("Tốc độ giả lập", "Mở trong game: thanh công cụ nổi, nút Tốc độ. Chỉ có tác dụng với game đã cài bằng bản có hỗ trợ; game cũ cần Cài lại."));
 		View mem = SessionRows.toolCard(ctx, R.drawable.tki_info, "Sửa bộ nhớ",
-				"Tìm và đổi giá trị đang chạy", "chỉ offline", R.color.tk_rose,
-				() -> toolHint("Sửa bộ nhớ", "Mở trong game: thanh công cụ nổi, nút Bộ nhớ. Nhập giá trị, quay lại game cho nó đổi, rồi lọc tiếp bằng giá trị mới. Không dùng cho game online."));
+				"Tìm và đổi giá trị đang chạy", "online: có cảnh báo", R.color.tk_rose,
+				() -> toolHint("Sửa bộ nhớ", "Mở trong game: thanh công cụ nổi, nút Bộ nhớ. Nhập giá trị, quay lại game cho nó đổi, rồi lọc tiếp bằng giá trị mới. Game online vẫn sửa được nhưng sẽ có cảnh báo, vì máy chủ có thể đặt lại giá trị."));
 		View keys = SessionRows.toolCard(ctx, R.drawable.tki_info, "Đồng bộ phím",
 				"Dùng chung bố trí phím giữa các tab", null, 0,
 				() -> toolHint("Đồng bộ phím", "Mở trong game: Menu, Đồng bộ phím, chọn các tab muốn dùng chung bố trí phím."));

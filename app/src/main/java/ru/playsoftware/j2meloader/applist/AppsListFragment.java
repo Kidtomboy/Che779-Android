@@ -416,7 +416,8 @@ public class AppsListFragment extends Fragment {
 			counts.put(key, old == null ? 1 : old + 1);
 		}
 		adapter.setSessionCounts(counts);
-		binding.homeSubtitle.setText(adapter.getCount() + " game" + (n > 0 ? " · " + n + " phiên đang chạy" : ""));
+		binding.homeSubtitle.setText((adapter.getCount() > 0 ? adapter.getCount() + " game" : "Chưa có game")
+				+ (n > 0 ? " · " + n + " phiên đang chạy" : ""));
 		binding.sessionsSummary.setText("Mọi tab, mọi nơi cùng một danh sách");
 		binding.segAll.setText("Tất cả " + n);
 		binding.segOnline.setText("Online " + online);

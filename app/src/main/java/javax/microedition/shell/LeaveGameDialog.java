@@ -29,7 +29,7 @@ final class LeaveGameDialog {
 		com.che779.core.SessionInfo info = cur == null ? null : TaskCore.STORE.get(cur.id);
 		if (info != null && !info.online && (info.state == com.che779.core.SessionState.RUNNING
 				|| info.state == com.che779.core.SessionState.BACKGROUND)) {
-			rows.add(new String[]{"Tạm dừng rồi về menu", "Dừng giờ game (chỉ offline). Online không dừng được nên mục này bị ẩn."});
+			rows.add(new String[]{"Tạm dừng rồi về menu", "Dừng giờ game rồi về menu. Chỉ game offline mới có mục này."});
 			acts.add(() -> {
 				TaskCore.BUS.send(com.che779.core.CommandType.PAUSE, cur.id);
 				RunningTasks.goHome(a);

@@ -123,7 +123,7 @@ public final class RunningTasks {
 			if (!f.exists()) {
 				continue;
 			}
-			boolean fresh = System.currentTimeMillis() - f.lastModified() < 20000;
+			boolean fresh = System.currentTimeMillis() - f.lastModified() < 7000;
 			if (!fresh && !IsoSlots.alive(c, slot)) {
 				f.delete();
 				continue;

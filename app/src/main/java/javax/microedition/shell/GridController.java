@@ -564,6 +564,9 @@ final class GridController {
 		} else if (multiWanted()) {
 			enterMulti();
 			MidletThread.resumeApp();
+		} else {
+			// một game trong cửa sổ nổi: phải chạy tiếp, không để ở trạng thái "Tạm dừng"
+			MidletThread.resumeApp();
 		}
 		updateFloatLabel();
 	}

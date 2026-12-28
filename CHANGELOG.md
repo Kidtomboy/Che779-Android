@@ -10,6 +10,7 @@ Chỉ ghi những gì **phiên bản hiện tại** có. Lịch sử các bản 
 - Hộp "có tiến trình bị tắt" chỉ báo khi sập, treo hoặc hết bộ nhớ (không báo khi do vuốt đóng hay trình dọn dẹp); thêm công tắc tắt hẳn trong Khác.
 - Màn thiết lập cũ được thay bằng "Cài đặt chi tiết" theo giao diện Che779; lối vào cũ chuyển thẳng sang màn mới.
 - Viết lại lớp Che779: MicroActivity (3600 → ~2100 dòng) tách thành các lớp nhỏ (proxy, bàn phím, chế độ pin, bảng nhanh, lưới/cửa sổ nổi/bong bóng, số tab), AppsListFragment tách trang Công cụ và nhập ZIP. Không đổi tính năng; chưa kiểm chứng trên thiết bị.
+- Sửa theo video thử bản dev: cửa sổ nổi một game chạy tiếp thay vì kẹt "Tạm dừng"; mở app từ biểu tượng không còn đóng màn hình game (MainActivity đổi singleTask → singleTop); thẻ "ĐANG CHẠY" hết hạn sau 7 giây thay vì 20; mở phiên đã mất báo "Phiên game đã dừng" và về menu thay vì hộp lỗi; không báo "Hết RAM" của tiến trình chính; ghi vết mọi lần tiến trình game bị tắt; nền cửa sổ tối (hết chớp trắng); tiêu đề không còn "0 game" khi chưa nạp; bỏ nhãn "chỉ offline" ở Sửa bộ nhớ. Chưa kiểm chứng trên thiết bị.
 - Chế độ "Mỗi game một tiến trình riêng" không còn tạo thêm thẻ trong danh sách ứng dụng gần đây: mọi game nằm chung một tác vụ với ứng dụng (chưa kiểm chứng trên thiết bị).
 - Trang Phiên: thêm dòng đo RAM/CPU của các tiến trình game và cảnh báo khi máy sắp thiếu bộ nhớ (chưa kiểm chứng trên thiết bị).
 - Bắt đầu đợt đối chiếu 12 thiết kế giao diện; mới bổ sung nhãn truy cập và focus cho ô thao tác trong bảng trượt ở màn hình chính.

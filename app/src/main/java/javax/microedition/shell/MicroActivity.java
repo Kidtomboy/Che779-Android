@@ -339,7 +339,10 @@ public class MicroActivity extends AppCompatActivity {
 				if (reattachRunningSessions()) {
 					return;
 				}
-				showErrorDialog("Invalid intent: app path is null");
+				// phiên đã mất (tiến trình game bị tắt): quay về menu thay vì báo lỗi
+				android.widget.Toast.makeText(this, "Phiên game đã dừng, hãy mở lại từ Thư viện", android.widget.Toast.LENGTH_LONG).show();
+				RunningTasks.goHome(this);
+				finish();
 				return;
 			}
 			appPath = data.toString();

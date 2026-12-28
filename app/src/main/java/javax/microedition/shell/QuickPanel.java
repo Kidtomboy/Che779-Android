@@ -304,7 +304,7 @@ final class QuickPanel {
 		tile(R.drawable.tki_refresh, "Đồng bộ phím", host.syncText(), false, host.gridMode(), host::sync);
 		tile(R.drawable.tki_record, "Macro", null, false, true, host::macro);
 		boolean online = host.online();
-		tile(R.drawable.tki_chip, "Sửa bộ nhớ", online ? "game đã online" : "chỉ offline", false, !online, host::memory);
+		tile(R.drawable.tki_chip, "Sửa bộ nhớ", online ? "online: có cảnh báo" : null, false, true, host::memory);
 		tile(R.drawable.tki_share, "Proxy", null, false, true, host::proxy);
 		tile(R.drawable.tki_grid, host.gridMode() ? "Danh sách" : "Lưới", null, host.gridMode(), true, host::toggleGrid);
 		tile(R.drawable.tki_plus, "Tab mới", null, false, true, host::newTab);

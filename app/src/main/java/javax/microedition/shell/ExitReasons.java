@@ -109,11 +109,20 @@ public final class ExitReasons {
 				if (selfTs > 0 && ts >= selfTs - 3000 && ts <= selfTs + 30000) {
 					continue;
 				}
-				if (i.getTimestamp() <= last || !interesting(i.getReason())) {
+				if (i.getTimestamp() <= last) {
 					continue;
 				}
 				String p = i.getProcessName() == null ? "?" : i.getProcessName();
 				p = p.contains(":") ? p.substring(p.indexOf(':')) : "(chính)";
+				if (p.startsWith(":midlet")) {
+					// ghi vết mọi lần tiến trình game bị tắt (kể cả lý do "khác") để biết ai tắt
+					Breadcrumbs.note(c, "thoát " + p + " lý do=" + i.getReason() + " " + i.getDescription());
+				}
+				// tiến trình chính bị hệ thống thu hồi RAM khi chạy nền là bình thường, không báo
+				if (!interesting(i.getReason())
+						|| (p.equals("(chính)") && i.getReason() == ApplicationExitInfo.REASON_LOW_MEMORY)) {
+					continue;
+				}
 				b.append("• ").append(f.format(new Date(i.getTimestamp()))).append(" · tiến trình ").append(p)
 						.append("\n  ").append(label(i.getReason()));
 				String d = i.getDescription();
