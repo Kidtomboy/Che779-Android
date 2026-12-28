@@ -9,6 +9,7 @@ Chỉ ghi những gì **phiên bản hiện tại** có. Lịch sử các bản 
 - Sửa bộ nhớ game thành cửa sổ nổi kéo được, không che bàn phím thao tác; game mạng vẫn dùng được kèm cảnh báo (tốc độ game vốn đã vậy).
 - Hộp "có tiến trình bị tắt" chỉ báo khi sập, treo hoặc hết bộ nhớ (không báo khi do vuốt đóng hay trình dọn dẹp); thêm công tắc tắt hẳn trong Khác.
 - Màn thiết lập cũ được thay bằng "Cài đặt chi tiết" theo giao diện Che779; lối vào cũ chuyển thẳng sang màn mới.
+- Viết lại lớp Che779: MicroActivity (3600 → ~2100 dòng) tách thành các lớp nhỏ (proxy, bàn phím, chế độ pin, bảng nhanh, lưới/cửa sổ nổi/bong bóng, số tab), AppsListFragment tách trang Công cụ và nhập ZIP. Không đổi tính năng; chưa kiểm chứng trên thiết bị.
 - Chế độ "Mỗi game một tiến trình riêng" không còn tạo thêm thẻ trong danh sách ứng dụng gần đây: mọi game nằm chung một tác vụ với ứng dụng (chưa kiểm chứng trên thiết bị).
 - Trang Phiên: thêm dòng đo RAM/CPU của các tiến trình game và cảnh báo khi máy sắp thiếu bộ nhớ (chưa kiểm chứng trên thiết bị).
 - Bắt đầu đợt đối chiếu 12 thiết kế giao diện; mới bổ sung nhãn truy cập và focus cho ô thao tác trong bảng trượt ở màn hình chính.
