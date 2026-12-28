@@ -59,7 +59,7 @@ jobs:
           cp -a tests/v2/overlay/. .
           # MicroActivity của overlay là bản cũ nguyên khối; các lớp tách ra từ MicroActivity chính
           # chỉ dùng được với MicroActivity chính, nên bỏ chúng khỏi bản V2.
-          for c in NetController LeaveGameDialog SyncKeysDialog KeypadController PowerController GameOptions PanelController GridController; do
+          for c in NetController LeaveGameDialog SyncKeysDialog KeypadController PowerController GameOptions PanelController GridController TabState; do
             rm -f "app/src/main/java/javax/microedition/shell/$c.java"
           done
 

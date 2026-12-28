@@ -105,7 +105,7 @@ public class MicroActivity extends AppCompatActivity {
 	boolean gridMode;
 	BottomBar bottomBar;
 	boolean floating;
-	private final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+	final android.os.Handler uiHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 	private MemoryGuard memoryGuard;
 
 	public ActivityMicroBinding binding;
@@ -239,7 +239,7 @@ public class MicroActivity extends AppCompatActivity {
 						.setPositiveButton(android.R.string.ok, (d, w) -> {
 							s.label = input.getText().toString().trim();
 							refreshTabBar();
-							saveTabs();
+							tabState.saveTabs();
 						})
 						.setNegativeButton(android.R.string.cancel, null)
 						.show();
@@ -403,9 +403,6 @@ public class MicroActivity extends AppCompatActivity {
 		return suffix;
 	}
 
-	private int pendingSlot;
-	private String pendingLabel;
-	private boolean pendingLock;
 	/** Số lần tự khởi động lại liên tiếp theo số tab (tối đa LIMIT_AUTO). */
 	private final android.util.SparseIntArray autoCount = new android.util.SparseIntArray();
 	private static final int LIMIT_AUTO = 5;
@@ -506,7 +503,7 @@ public class MicroActivity extends AppCompatActivity {
 		TaskCore.BUS.send(a.isLocked() ? com.che779.core.CommandType.UNLOCK : com.che779.core.CommandType.LOCK, a.id);
 		Toast.makeText(this, "Tab " + slotOf(a) + (a.isLocked() ? " đã khóa: không đóng/khởi động lại nhầm" : " đã mở khóa"), Toast.LENGTH_SHORT).show();
 		refreshTabBar();
-		saveTabs();
+		tabState.saveTabs();
 	}
 
 	/** Tab đang khóa thì chặn thao tác đóng; có báo cho người dùng. */
@@ -580,51 +577,22 @@ public class MicroActivity extends AppCompatActivity {
 		return s.slot > 0 ? s.slot : tabs.indexOf(s) + 1;
 	}
 
-	private boolean slotUsed(int n) {
-		for (Session t : tabs) {
-			if (t.slot == n) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** Số mong muốn nếu còn trống, nếu không thì số trống nhỏ nhất. */
-	private int allocSlot(int wanted) {
-		if (wanted > 0 && !slotUsed(wanted)) {
-			return wanted;
-		}
-		int n = 1;
-		while (slotUsed(n)) {
-			n++;
-		}
-		return n;
-	}
-
-	private void insertSorted(Session s) {
-		int i = 0;
-		while (i < tabs.size() && tabs.get(i).slot < s.slot) {
-			i++;
-		}
-		tabs.add(i, s);
-	}
-
-	private void addSession(String appName, String appPath, String arguments) {
+	void addSession(String appName, String appPath, String arguments) {
 		warnIfLowRam();
-		int slotNo = allocSlot(pendingSlot);
+		int slotNo = tabState.allocSlot(tabState.pendingSlot);
 		Session session = Session.create(appPath, nextDataSuffix(appPath, slotNo));
 		session.appName = appName;
 		session.slot = slotNo;
-		if (pendingLabel != null && !pendingLabel.isEmpty()) {
-			session.label = pendingLabel;
+		if (tabState.pendingLabel != null && !tabState.pendingLabel.isEmpty()) {
+			session.label = tabState.pendingLabel;
 		}
 		// Ghi tên sau khi áp dụng nhãn tùy chỉnh để snapshot hiển thị đúng tên tab.
 		TaskCore.STORE.setName(session.id, TaskCore.displayName(session));
 		RunningTasks.publish(getApplicationContext());
-		session.setLocked(pendingLock);
-		pendingLock = false;
-		pendingSlot = 0;
-		pendingLabel = null;
+		session.setLocked(tabState.pendingLock);
+		tabState.pendingLock = false;
+		tabState.pendingSlot = 0;
+		tabState.pendingLabel = null;
 		net.load(session, session.slot);
 		Session prev = Session.active();
 		if (prev != null && prev != session) {
@@ -647,7 +615,7 @@ public class MicroActivity extends AppCompatActivity {
 			}
 			return;
 		}
-		insertSorted(session);
+		tabState.insertSorted(session);
 		microLoader.applyConfiguration();
 		VirtualKeyboard vk = ContextHolder.getVk();
 		int orientation = microLoader.getOrientation();
@@ -662,7 +630,7 @@ public class MicroActivity extends AppCompatActivity {
 		session.menuKey = microLoader.getMenuKeyCode();
 		inputMethodManager = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
 		refreshTabBar();
-		saveTabs();
+		tabState.saveTabs();
 		if (grid.multiWin) {
 			grid.resyncMulti();
 		} else if (gridMode) {
@@ -680,96 +648,13 @@ public class MicroActivity extends AppCompatActivity {
 
 	// ------------------------------------------------------------ khôi phục tab
 
-	private boolean restoring;
-
-	private void saveTabs() {
-		if (tabs.isEmpty() || restoring || exiting) {
-			return;
-		}
-		org.json.JSONArray arr = new org.json.JSONArray();
-		try {
-			for (Session t : tabs) {
-				org.json.JSONObject o = new org.json.JSONObject();
-				o.put("n", t.appName == null ? "" : t.appName);
-				o.put("p", t.appPath);
-				o.put("s", slotOf(t));
-				o.put("l", t.label == null ? "" : t.label);
-				o.put("k", t.isLocked());
-				arr.put(o);
-			}
-		} catch (org.json.JSONException ignored) {
-		}
-		PreferenceManager.getDefaultSharedPreferences(this).edit().putString("che779_tabs", arr.toString()).apply();
-	}
-
-	/** Sau khi game đầu của lần chạy đã khởi động: mở lại các tab khác của lần chạy trước. */
-	private void restoreTabs(String firstPath) {
-		SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
-		if (!sp.getBoolean("pref_restore_tabs", true)) {
-			return;
-		}
-		final java.util.List<String[]> rest = new java.util.ArrayList<>();
-		try {
-			org.json.JSONArray arr = new org.json.JSONArray(sp.getString("che779_tabs", "[]"));
-			if (arr.length() < 1 || !firstPath.equals(arr.getJSONObject(0).getString("p"))) {
-				return;
-			}
-			// tab đầu nhận lại số và tên cũ
-			org.json.JSONObject f0 = arr.getJSONObject(0);
-			Session f = tabs.get(0);
-			int sl = f0.optInt("s", 1);
-			if (sl > 0 && sl != f.slot) {
-				f.slot = sl;
-				net.load(f, sl);
-			}
-			String lb = f0.optString("l", "");
-			if (!lb.isEmpty()) {
-				f.label = lb;
-			}
-			f.setLocked(f0.optBoolean("k", false));
-			refreshTabBar();
-			for (int i = 1; i < arr.length(); i++) {
-				org.json.JSONObject o = arr.getJSONObject(i);
-				rest.add(new String[]{o.getString("n"), o.getString("p"),
-						String.valueOf(o.optInt("s", 0)), o.optString("l", ""),
-						String.valueOf(o.optBoolean("k", false))});
-			}
-		} catch (org.json.JSONException e) {
-			return;
-		}
-		if (rest.isEmpty()) {
-			return;
-		}
-		restoring = true;
-		final Session first = Session.active();
-		final int[] k = {0};
-		uiHandler.postDelayed(new Runnable() {
-			@Override
-			public void run() {
-				if (isFinishing() || k[0] >= rest.size()) {
-					restoring = false;
-					saveTabs();
-					if (first != null && tabs.contains(first) && !gridMode) {
-						activate(first);
-					}
-					return;
-				}
-				String[] g = rest.get(k[0]++);
-				pendingSlot = Integer.parseInt(g[2]);
-				pendingLabel = g[3];
-				pendingLock = "true".equals(g[4]);
-				addSession(g[0], g[1], null);
-				uiHandler.postDelayed(this, 2500);
-			}
-		}, 2500);
-	}
-
 	// ------------------------------------------------------------ chế độ pin và tự ngủ (lớp PowerController)
 
 	static final String[] POWER_NAMES = {"Bình thường", "Tiết kiệm pin", "Siêu tiết kiệm", "Headless (chạy ngầm, không vẽ)"};
 	final PowerController power = new PowerController(this);
 	final PanelController quick = new PanelController(this);
 	final GridController grid = new GridController(this);
+	final TabState tabState = new TabState(this);
 	private boolean relayoutPending;
 
 	public int powerMode() {
@@ -1008,9 +893,9 @@ public class MicroActivity extends AppCompatActivity {
 		final boolean lk = s.isLocked();
 		s.closeNet();
 		s.restartAfter = () -> {
-			pendingSlot = slotNo;
-			pendingLabel = lbl;
-			pendingLock = lk;
+			tabState.pendingSlot = slotNo;
+			tabState.pendingLabel = lbl;
+			tabState.pendingLock = lk;
 			addSession(name, path, null);
 			Runnable n = batchNext;
 			batchNext = null;
@@ -1090,9 +975,9 @@ public class MicroActivity extends AppCompatActivity {
 				final int sn = slotOf(s);
 				final boolean lk = s.isLocked();
 				again0 = () -> {
-					pendingSlot = sn;
-					pendingLabel = lb;
-					pendingLock = lk;
+					tabState.pendingSlot = sn;
+					tabState.pendingLabel = lb;
+					tabState.pendingLock = lk;
 					Toast.makeText(MicroActivity.this, "Tab " + sn + " thoát ngoài ý muốn: tự khởi động lại", Toast.LENGTH_SHORT).show();
 					addSession(an, ap, null);
 				};
@@ -1110,7 +995,7 @@ public class MicroActivity extends AppCompatActivity {
 				// tab cũ đã hết hẳn (luồng đã ngắt, kết nối đã đóng): mở tab mới
 				uiHandler.postDelayed(again, 1200);
 			}
-			saveTabs();
+			tabState.saveTabs();
 			if (tabs.isEmpty() && again == null) {
 				// tab cuối bị đóng qua đường nhiều tab: không còn tab kề để hiện, nên thoát gọn
 				// thay vì để khung trống trên màn hình
@@ -1737,7 +1622,7 @@ public class MicroActivity extends AppCompatActivity {
 
 	// ------------------------------------------------------------ exit
 
-	private boolean exiting;
+	boolean exiting;
 
 	/** Đóng mọi tab và kết thúc tiến trình (sau đó không tốn pin). */
 	public void exitAll() {
